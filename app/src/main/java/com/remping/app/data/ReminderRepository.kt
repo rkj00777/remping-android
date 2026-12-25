@@ -128,10 +128,12 @@ class ReminderRepository(
 
     suspend fun snooze(id: Long, snoozeMinutes: Int = 60) {
         val existing = dao.getById(id) ?: return
-        val newDue = System.currentTimeMillis() + snoozeMinutes * 60_000L
-        val updated = existing.copy(dueDateMillis = newDue, leadMinutes = 0)
-        dao.update(updated)
-        scheduler.schedule(updated)
+        val newTrigger = System.currentTimeMillis() + snoozeMinutes * 60_000L
+        if (existing.recurrence == RecurrenceType.NONE) {
+            val updated = existing.copy(dueDateMillis = newTrigger)
+            dao.update(updated)
+        }
+        scheduler.scheduleSnooze(existing.id, newTrigger)
     }
 
     suspend fun seedSampleDataIfEmpty() {

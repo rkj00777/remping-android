@@ -35,6 +35,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.Star
@@ -70,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.remping.app.data.NaturalInputParser
+import com.remping.app.data.RecurrenceEngine
 import com.remping.app.data.RecurrenceType
 import com.remping.app.data.ReminderCategory
 import com.remping.app.data.ReminderEntity
@@ -170,6 +173,7 @@ fun QuickAddScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showCustomLeadDialog by remember { mutableStateOf(false) }
+    var showAdvancedOptions by remember(editingReminder) { mutableStateOf(isEditing) }
     var voiceStatusHint by remember { mutableStateOf<String?>(null) }
 
     val speechLauncher = rememberLauncherForActivityResult(
@@ -285,11 +289,14 @@ fun QuickAddScreen(
                             title = newVal
                             if (!isEditing && newVal.length > 5) {
                                 val parsed = NaturalInputParser.parse(newVal)
-                                parsed.suggestedAmount?.let { if (amountText.isEmpty()) amountText = it.toString() }
+                                parsed.suggestedCategory?.let { category = it }
+                                parsed.suggestedAmount?.let { amountText = it.toString() }
                                 parsed.suggestedCurrency?.let { currency = it }
+                                parsed.suggestedRecurrence?.let { recurrence = it }
+                                parsed.suggestedDueMillis?.let { dueMillis = it }
                             }
                         },
-                        placeholder = "e.g., Electricity bill ₹1850 tomorrow monthly",
+                        placeholder = "e.g., Electricity bill ₹4,320 on the 15th every month",
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.weight(1f)
                     )
@@ -555,79 +562,113 @@ fun QuickAddScreen(
             }
         }
 
-        // Repeat Frequency
-        if (!editSingleOccurrenceOnly) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Repeat", style = MaterialTheme.typography.labelMedium)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    RecurrenceType.entries.forEach { rec ->
-                        RemPingFilterChip(
-                            selected = recurrence == rec,
-                            onClick = { recurrence = rec }
+        // Progressive Disclosure: More Options (Repeat, Notification Timing, Notes)
+        RemPingCardSurface(
+            shape = RemPingShapes.medium,
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { showAdvancedOptions = !showAdvancedOptions }
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("More options", style = MaterialTheme.typography.titleMedium)
+                    val summary = "${recurrence.badgeLabel(customIntervalText.toIntOrNull() ?: 1)} • ${RecurrenceEngine.formatLeadTime(leadMinutes)}"
+                    Text(summary, fontSize = 12.sp, color = colors.textSecondary)
+                }
+                Icon(
+                    imageVector = if (showAdvancedOptions) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    contentDescription = if (showAdvancedOptions) "Collapse options" else "Expand options",
+                    tint = colors.textSecondary
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = showAdvancedOptions,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Repeat Frequency
+                if (!editSingleOccurrenceOnly) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Repeat", style = MaterialTheme.typography.labelMedium)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(rec.label, fontSize = 12.sp, color = colors.textPrimary)
+                            RecurrenceType.entries.forEach { rec ->
+                                RemPingFilterChip(
+                                    selected = recurrence == rec,
+                                    onClick = { recurrence = rec }
+                                ) {
+                                    Text(rec.label, fontSize = 12.sp, color = colors.textPrimary)
+                                }
+                            }
+                        }
+                        if (recurrence == RecurrenceType.EVERY_X_DAYS || recurrence == RecurrenceType.CUSTOM_MONTHS) {
+                            RemPingTextField(
+                                value = customIntervalText,
+                                onValueChange = { if (it.length <= 3 && it.all { c -> c.isDigit() }) customIntervalText = it },
+                                label = if (recurrence == RecurrenceType.EVERY_X_DAYS) "Every how many days?" else "Every how many months?",
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }
-                if (recurrence == RecurrenceType.EVERY_X_DAYS || recurrence == RecurrenceType.CUSTOM_MONTHS) {
-                    RemPingTextField(
-                        value = customIntervalText,
-                        onValueChange = { if (it.length <= 3 && it.all { c -> c.isDigit() }) customIntervalText = it },
-                        label = if (recurrence == RecurrenceType.EVERY_X_DAYS) "Every how many days?" else "Every how many months?",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
 
-        // Notification Timing
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Notification Timing", style = MaterialTheme.typography.labelMedium)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf(
-                    0 to "On due date",
-                    1440 to "1 day before",
-                    4320 to "3 days before",
-                    10080 to "7 days before"
-                ).forEach { (mins, label) ->
-                    RemPingFilterChip(
-                        selected = leadMinutes == mins,
-                        onClick = { leadMinutes = mins }
+                // Notification Timing
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Notification Timing", style = MaterialTheme.typography.labelMedium)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(label, fontSize = 12.sp, color = colors.textPrimary)
+                        listOf(
+                            0 to "On due date",
+                            1440 to "1 day before",
+                            4320 to "3 days before",
+                            10080 to "7 days before"
+                        ).forEach { (mins, label) ->
+                            RemPingFilterChip(
+                                selected = leadMinutes == mins,
+                                onClick = { leadMinutes = mins }
+                            ) {
+                                Text(label, fontSize = 12.sp, color = colors.textPrimary)
+                            }
+                        }
+                        RemPingFilterChip(
+                            selected = leadMinutes !in listOf(0, 1440, 4320, 10080),
+                            onClick = { showCustomLeadDialog = true }
+                        ) {
+                            Text("Custom", fontSize = 12.sp, color = colors.textPrimary)
+                        }
                     }
                 }
-                RemPingFilterChip(
-                    selected = leadMinutes !in listOf(0, 1440, 4320, 10080),
-                    onClick = { showCustomLeadDialog = true }
-                ) {
-                    Text("Custom", fontSize = 12.sp, color = colors.textPrimary)
-                }
+
+                // Notes
+                RemPingTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = "Notes (optional)",
+                    placeholder = "Account #, gift ideas, location...",
+                    singleLine = false,
+                    maxLines = 3,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
-
-        // Notes
-        RemPingTextField(
-            value = notes,
-            onValueChange = { notes = it },
-            label = "Notes (optional)",
-            placeholder = "Account #, gift ideas, location...",
-            singleLine = false,
-            maxLines = 3,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            modifier = Modifier.fillMaxWidth()
-        )
 
         val effectiveTitle = title.ifBlank {
             if (personName.isNotBlank() && category == ReminderCategory.BIRTHDAY) "$personName's Birthday"

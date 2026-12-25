@@ -19,6 +19,28 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        val keystorePropsFile = rootProject.file("keystore.properties")
+        val storeFilePath = System.getenv("REMPING_STORE_FILE")
+            ?: if (keystorePropsFile.exists()) {
+                keystorePropsFile.readLines()
+                    .firstOrNull { it.startsWith("storeFile=") }
+                    ?.substringAfter("=")?.trim()
+            } else null
+
+        if (!storeFilePath.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(storeFilePath)
+                storePassword = System.getenv("REMPING_STORE_PASSWORD")
+                    ?: keystorePropsFile.readLines().firstOrNull { it.startsWith("storePassword=") }?.substringAfter("=")?.trim()
+                keyAlias = System.getenv("REMPING_KEY_ALIAS")
+                    ?: keystorePropsFile.readLines().firstOrNull { it.startsWith("keyAlias=") }?.substringAfter("=")?.trim()
+                keyPassword = System.getenv("REMPING_KEY_PASSWORD")
+                    ?: keystorePropsFile.readLines().firstOrNull { it.startsWith("keyPassword=") }?.substringAfter("=")?.trim()
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -31,9 +53,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Uses debug signing key only when no release keystore is configured locally;
-            // override via signing.properties or CI environment for Play Store upload.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 

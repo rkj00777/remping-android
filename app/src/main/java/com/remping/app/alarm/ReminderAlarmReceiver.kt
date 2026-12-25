@@ -46,11 +46,11 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                         if (reminder != null) {
                             app.repository.completeOrAdvance(reminder)
                         }
-                        NotificationManagerCompat.from(context).cancel(reminderId.toInt())
+                        cancelNotificationsFor(context, reminderId)
                     }
                     ACTION_SNOOZE_REMINDER -> {
                         app.repository.snooze(reminderId, snoozeMinutes = 60)
-                        NotificationManagerCompat.from(context).cancel(reminderId.toInt())
+                        cancelNotificationsFor(context, reminderId)
                     }
                 }
             } finally {
@@ -148,6 +148,12 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         const val ACTION_SNOOZE_REMINDER = "com.remping.app.ACTION_SNOOZE_REMINDER"
         const val EXTRA_REMINDER_ID = "extra_reminder_id"
         const val EXTRA_IS_ADVANCE = "extra_is_advance"
+
+        fun cancelNotificationsFor(context: Context, reminderId: Long) {
+            val manager = NotificationManagerCompat.from(context)
+            manager.cancel(reminderId.toInt())
+            manager.cancel((reminderId + 50_000).toInt())
+        }
 
         fun ensureChannel(context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

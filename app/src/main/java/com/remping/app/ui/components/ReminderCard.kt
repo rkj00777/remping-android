@@ -16,10 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Cake
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.TaskAlt
@@ -57,7 +57,7 @@ fun ReminderCategory.minimalIcon(): ImageVector = when (this) {
     ReminderCategory.ANNIVERSARY -> Icons.Outlined.FavoriteBorder
     ReminderCategory.TASK -> Icons.Outlined.TaskAlt
     ReminderCategory.ONE_TIME -> Icons.Outlined.NotificationsNone
-    ReminderCategory.FUTURE_ACTIVITY -> Icons.Outlined.EventNote
+    ReminderCategory.FUTURE_ACTIVITY -> Icons.AutoMirrored.Outlined.EventNote
 }
 
 private val cardDateFmt = DateTimeFormatter.ofPattern("MMM d • h:mm a")

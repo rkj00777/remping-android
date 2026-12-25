@@ -1,21 +1,40 @@
 package com.remping.app.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Test
+import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
 class NaturalInputParserTest {
 
     @Test
-    fun `parses bill amount currency and monthly recurrence`() {
-        val now = ZonedDateTime.of(2026, 12, 25, 10, 0, 0, 0, ZoneId.of("UTC"))
-        val parsed = NaturalInputParser.parse("Pay electricity bill ₹1850 tomorrow monthly", now)
+    fun `parses comma formatted bill amount and ordinal day of month`() {
+        val now = ZonedDateTime.of(2026, 12, 10, 10, 0, 0, 0, ZoneId.systemDefault())
+        val parsed = NaturalInputParser.parse("Electricity bill ₹4,320 on the 15th every month", now)
 
         assertEquals(ReminderCategory.BILL, parsed.suggestedCategory)
-        assertEquals(1850.0, parsed.suggestedAmount!!, 0.01)
+        assertEquals(4320.0, parsed.suggestedAmount!!, 0.01)
         assertEquals("₹", parsed.suggestedCurrency)
         assertEquals(RecurrenceType.MONTHLY, parsed.suggestedRecurrence)
+        assertNotNull(parsed.suggestedDueMillis)
+
+        val dueZdt = Instant.ofEpochMilli(parsed.suggestedDueMillis!!).atZone(ZoneId.systemDefault())
+        assertEquals(15, dueZdt.dayOfMonth)
+        assertEquals(12, dueZdt.monthValue)
+    }
+
+    @Test
+    fun `ordinal day already passed this month rolls to next month`() {
+        val now = ZonedDateTime.of(2026, 12, 20, 10, 0, 0, 0, ZoneId.systemDefault())
+        val parsed = NaturalInputParser.parse("Rent ₹18,500 on the 5th every month", now)
+
+        assertEquals(18500.0, parsed.suggestedAmount!!, 0.01)
+        val dueZdt = Instant.ofEpochMilli(parsed.suggestedDueMillis!!).atZone(ZoneId.systemDefault())
+        assertEquals(5, dueZdt.dayOfMonth)
+        assertEquals(1, dueZdt.monthValue)
+        assertEquals(2027, dueZdt.year)
     }
 
     @Test

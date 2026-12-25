@@ -50,6 +50,19 @@ class ReminderScheduler(private val context: Context) {
         )
     }
 
+    fun scheduleSnooze(reminderId: Long, triggerAtMillis: Long) {
+        if (reminderId <= 0L) return
+        val safeTrigger = triggerAtMillis.coerceAtLeast(System.currentTimeMillis() + 5_000L)
+        scheduleExactOrFallback(
+            triggerAtMillis = safeTrigger,
+            pendingIntent = buildPendingIntent(
+                reminderId = reminderId,
+                isAdvance = false,
+                requestCode = (reminderId * 2 + 1).toInt()
+            )
+        )
+    }
+
     fun cancel(reminderId: Long) {
         if (reminderId <= 0L) return
         alarmManager.cancel(

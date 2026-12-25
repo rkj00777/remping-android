@@ -26,7 +26,8 @@ object NaturalInputParser {
             else -> null
         }
 
-        val amountRegex = Regex("(₹|\\$|€|£|rs\\.?\\s?)(\\d+(?:\\.\\d{1,2})?)", RegexOption.IGNORE_CASE)
+        // Supports comma-separated numbers like ₹4,320 or $1,250.50 or Rs. 500
+        val amountRegex = Regex("(₹|\\$|€|£|rs\\.?\\s?)(\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,2})?|\\d+(?:\\.\\d{1,2})?)", RegexOption.IGNORE_CASE)
         val match = amountRegex.find(text)
         val currency = match?.groupValues?.get(1)?.let { raw ->
             when {
@@ -37,7 +38,7 @@ object NaturalInputParser {
                 else -> null
             }
         }
-        val amount = match?.groupValues?.get(2)?.toDoubleOrNull()
+        val amount = match?.groupValues?.get(2)?.replace(",", "")?.toDoubleOrNull()
 
         val recurrence = when {
             lower.contains("monthly") || lower.contains("every month") -> RecurrenceType.MONTHLY
@@ -47,11 +48,24 @@ object NaturalInputParser {
         }
 
         val baseTime = now.withHour(9).withMinute(0).withSecond(0).withNano(0)
+        val dayOfMonthRegex = Regex("\\b(?:on\\s+(?:the\\s+)?)?(\\d{1,2})(?:st|nd|rd|th)\\b", RegexOption.IGNORE_CASE)
+        val dayMatch = dayOfMonthRegex.find(lower)
+        val parsedDay = dayMatch?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it in 1..31 }
+
         val dueZdt = when {
             lower.contains("today") -> baseTime.plusHours(3).coerceAtLeast(now.plusMinutes(30))
             lower.contains("tomorrow") -> baseTime.plusDays(1)
             lower.contains("next week") -> baseTime.plusWeeks(1)
             lower.contains("next month") -> baseTime.plusMonths(1)
+            parsedDay != null -> {
+                val clampedCurrentMonth = baseTime.withDayOfMonth(parsedDay.coerceAtMost(baseTime.toLocalDate().lengthOfMonth()))
+                if (clampedCurrentMonth.isAfter(now)) {
+                    clampedCurrentMonth
+                } else {
+                    val nextMonthBase = baseTime.plusMonths(1)
+                    nextMonthBase.withDayOfMonth(parsedDay.coerceAtMost(nextMonthBase.toLocalDate().lengthOfMonth()))
+                }
+            }
             else -> null
         }
 
