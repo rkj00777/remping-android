@@ -11,6 +11,7 @@ import com.remping.app.data.RecurrenceType
 import com.remping.app.data.ReminderCategory
 import com.remping.app.data.ReminderEntity
 import com.remping.app.data.ReminderSortOrder
+import com.remping.app.data.ThemeMode
 import com.remping.app.data.TimelineBucket
 import com.remping.app.data.UserPreferences
 import kotlinx.coroutines.flow.Flow
@@ -187,6 +188,17 @@ class RemPingViewModel(application: Application) : AndroidViewModel(application)
     fun setUserName(name: String) {
         viewModelScope.launch { prefsRepo.setUserName(name) }
     }
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { prefsRepo.setThemeMode(mode) }
+    }
+
+    fun setDefaultCurrency(currency: String) {
+        viewModelScope.launch { prefsRepo.setDefaultCurrency(currency) }
+    }
+
+    fun observeRecentHistory(): Flow<List<CompletionHistoryEntity>> =
+        repository.observeRecentHistory()
 
     fun saveReminder(
         editingId: Long?,

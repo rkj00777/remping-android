@@ -14,7 +14,6 @@ import androidx.core.content.ContextCompat
 import com.remping.app.alarm.ReminderAlarmReceiver
 import com.remping.app.ui.RemPingRoot
 import com.remping.app.ui.RemPingViewModel
-import com.remping.app.ui.theme.RemPingTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -27,8 +26,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            statusBarStyle = SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            ),
+            navigationBarStyle = SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            )
         )
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -45,12 +50,10 @@ class MainActivity : ComponentActivity() {
             .takeIf { it > 0L }
 
         setContent {
-            RemPingTheme {
-                RemPingRoot(
-                    viewModel = viewModel,
-                    initialReminderId = initialReminderId
-                )
-            }
+            RemPingRoot(
+                viewModel = viewModel,
+                initialReminderId = initialReminderId
+            )
         }
     }
 }

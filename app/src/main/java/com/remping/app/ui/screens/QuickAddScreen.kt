@@ -6,7 +6,6 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -35,9 +34,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.DatePicker
@@ -45,8 +44,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -64,8 +61,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -78,11 +73,15 @@ import com.remping.app.data.NaturalInputParser
 import com.remping.app.data.RecurrenceType
 import com.remping.app.data.ReminderCategory
 import com.remping.app.data.ReminderEntity
-import com.remping.app.ui.components.GlassCard
-import com.remping.app.ui.components.GlassChip
-import com.remping.app.ui.components.icon
-import com.remping.app.ui.theme.RemPingColors
-import com.remping.app.ui.theme.accentColor
+import com.remping.app.ui.components.RemPingCardSurface
+import com.remping.app.ui.components.RemPingFilterChip
+import com.remping.app.ui.components.RemPingGlassSurface
+import com.remping.app.ui.components.RemPingPrimaryButton
+import com.remping.app.ui.components.RemPingTextField
+import com.remping.app.ui.components.minimalIcon
+import com.remping.app.ui.theme.RemPingShapes
+import com.remping.app.ui.theme.RemPingSpacing
+import com.remping.app.ui.theme.RemPingThemeTokens
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -120,6 +119,7 @@ fun QuickAddScreen(
     ) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = RemPingThemeTokens.colors
     val haptic = LocalHapticFeedback.current
     val isEditing = editingReminder != null
 
@@ -192,17 +192,15 @@ fun QuickAddScreen(
         }
     }
 
-    val accent by animateColorAsState(targetValue = category.accentColor(), label = "quickadd_accent")
-
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 10.dp)
+            .padding(horizontal = 18.dp, vertical = 12.dp)
             .imePadding(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Top Bar
+        // Header
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -211,46 +209,46 @@ fun QuickAddScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
-                        .background(Color(0x18FFFFFF))
-                        .border(1.dp, Color(0x2EFFFFFF), CircleShape)
+                        .background(colors.secondarySurface)
+                        .border(0.75.dp, colors.hairlineBorder, CircleShape)
                         .clickable(onClick = onBack),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
-                        tint = RemPingColors.TextPrimary
+                        tint = colors.textPrimary,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(Modifier.width(12.dp))
                 Column {
                     Text(
                         text = when {
-                            editSingleOccurrenceOnly -> "Edit This Occurrence"
+                            editSingleOccurrenceOnly -> "Edit Occurrence"
                             isEditing -> "Edit Reminder"
-                            else -> "Quick Add"
+                            else -> "New Reminder"
                         },
                         style = MaterialTheme.typography.headlineSmall
                     )
                     Text(
                         text = category.displayName,
                         fontSize = 12.sp,
-                        color = accent,
-                        fontWeight = FontWeight.Medium
+                        color = colors.champagneGold
                     )
                 }
             }
 
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(38.dp)
                     .clip(CircleShape)
-                    .background(if (isImportant) RemPingColors.Amber.copy(alpha = 0.2f) else Color(0x14FFFFFF))
+                    .background(if (isImportant) colors.champagneGold.copy(alpha = 0.16f) else colors.secondarySurface)
                     .border(
-                        1.dp,
-                        if (isImportant) RemPingColors.Amber.copy(alpha = 0.7f) else Color(0x29FFFFFF),
+                        0.75.dp,
+                        if (isImportant) colors.champagneGold.copy(alpha = 0.5f) else colors.hairlineBorder,
                         CircleShape
                     )
                     .clickable { isImportant = !isImportant },
@@ -259,23 +257,21 @@ fun QuickAddScreen(
                 Icon(
                     imageVector = if (isImportant) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                     contentDescription = "Mark Important",
-                    tint = if (isImportant) RemPingColors.Amber else RemPingColors.TextSecondary
+                    tint = if (isImportant) colors.champagneGold else colors.textSecondary,
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
 
-        // Core Natural Prompt + Voice Input UI
-        GlassCard(
-            shape = RoundedCornerShape(22.dp),
-            accentGlow = accent,
-            contentPadding = PaddingValues(14.dp)
+        // Core Prompt Card (Selective Glassmorphism)
+        RemPingGlassSurface(
+            shape = RemPingShapes.large,
+            contentPadding = PaddingValues(16.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "What do you want to remember?",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = RemPingColors.TextPrimary
+                    style = MaterialTheme.typography.titleMedium
                 )
 
                 Row(
@@ -283,7 +279,7 @@ fun QuickAddScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    OutlinedTextField(
+                    RemPingTextField(
                         value = title,
                         onValueChange = { newVal ->
                             title = newVal
@@ -293,25 +289,17 @@ fun QuickAddScreen(
                                 parsed.suggestedCurrency?.let { currency = it }
                             }
                         },
-                        placeholder = {
-                            Text(
-                                "e.g., Pay electricity ₹1850 tomorrow, Mom birthday...",
-                                color = RemPingColors.TextMuted
-                            )
-                        },
-                        singleLine = true,
+                        placeholder = "e.g., Electricity bill ₹1850 tomorrow monthly",
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                        colors = remPingFieldColors(accent),
-                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.weight(1f)
                     )
 
                     Box(
                         modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(accent.copy(alpha = 0.2f))
-                            .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                            .size(50.dp)
+                            .clip(RemPingShapes.medium)
+                            .background(colors.secondarySurface)
+                            .border(0.75.dp, colors.hairlineBorder, RemPingShapes.medium)
                             .clickable {
                                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -323,22 +311,23 @@ fun QuickAddScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Mic,
+                            imageVector = Icons.Outlined.Mic,
                             contentDescription = "Voice Input",
-                            tint = accent
+                            tint = colors.champagneGold,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
 
                 voiceStatusHint?.let { hint ->
-                    Text(text = hint, fontSize = 11.sp, color = RemPingColors.Cyan)
+                    Text(text = hint, fontSize = 11.sp, color = colors.steelBlue)
                 }
             }
         }
 
-        // Category Selector
+        // Compact Category Selector
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Category", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = RemPingColors.TextSecondary)
+            Text("Category", style = MaterialTheme.typography.labelMedium)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -346,9 +335,9 @@ fun QuickAddScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ReminderCategory.entries.forEach { cat ->
-                    val catAccent = cat.accentColor()
-                    GlassChip(
-                        selected = category == cat,
+                    val selected = category == cat
+                    RemPingFilterChip(
+                        selected = selected,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             category = cat
@@ -364,26 +353,30 @@ fun QuickAddScreen(
                                     else -> 0
                                 }
                             }
-                        },
-                        accentColor = catAccent
+                        }
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = cat.icon(),
+                                imageVector = cat.minimalIcon(),
                                 contentDescription = null,
-                                tint = if (category == cat) catAccent else RemPingColors.TextSecondary,
+                                tint = if (selected) colors.champagneGold else colors.textSecondary,
                                 modifier = Modifier.size(15.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(cat.shortLabel, fontSize = 13.sp, color = RemPingColors.TextPrimary)
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = cat.shortLabel,
+                                fontSize = 13.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = colors.textPrimary
+                            )
                         }
                     }
                 }
             }
-            Text(category.helperHint, fontSize = 12.sp, color = RemPingColors.TextMuted)
+            Text(category.helperHint, fontSize = 12.sp, color = colors.textMuted)
         }
 
-        // SCREEN 3: BILL / PAYMENT SPECIFIC FIELDS
+        // Bill Fields
         AnimatedVisibility(
             visible = category == ReminderCategory.BILL,
             enter = fadeIn() + expandVertically(),
@@ -395,110 +388,96 @@ fun QuickAddScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    OutlinedTextField(
+                    RemPingTextField(
                         value = amountText,
                         onValueChange = { input ->
                             if (input.isEmpty() || input.matches(Regex("^\\d*\\.?\\d{0,2}$"))) {
                                 amountText = input
                             }
                         },
-                        label = { Text("Amount") },
-                        placeholder = { Text("0.00", color = RemPingColors.TextMuted) },
-                        singleLine = true,
+                        label = "Amount",
+                        placeholder = "0.00",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        colors = remPingFieldColors(accent),
-                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.weight(1f)
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("₹", "$", "€", "£").forEach { sym ->
-                            GlassChip(
+                            RemPingFilterChip(
                                 selected = currency == sym,
-                                onClick = { currency = sym },
-                                accentColor = accent
+                                onClick = { currency = sym }
                             ) {
-                                Text(sym, fontWeight = FontWeight.Bold, color = RemPingColors.TextPrimary)
+                                Text(sym, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
                             }
                         }
                     }
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0x14FFFFFF))
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                RemPingCardSurface(
+                    shape = RemPingShapes.medium,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Auto-Pay Reminder Only", fontSize = 14.sp, color = RemPingColors.TextPrimary)
-                        Text(
-                            "Payments are never marked paid without your confirmation",
-                            fontSize = 11.sp,
-                            color = RemPingColors.TextMuted
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Auto-Pay Reminder", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Bills always require your confirmation before marking paid",
+                                fontSize = 11.sp,
+                                color = colors.textMuted
+                            )
+                        }
+                        Switch(
+                            checked = isAutoPay,
+                            onCheckedChange = { isAutoPay = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = colors.onAccent,
+                                checkedTrackColor = colors.champagneGold
+                            )
                         )
                     }
-                    Switch(
-                        checked = isAutoPay,
-                        onCheckedChange = { isAutoPay = it },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = RemPingColors.Emerald.copy(alpha = 0.7f)
-                        )
-                    )
                 }
             }
         }
 
-        // SCREEN 4: BIRTHDAY / ANNIVERSARY SPECIFIC FIELDS
+        // Birthday / Anniversary Fields
         AnimatedVisibility(
             visible = category == ReminderCategory.BIRTHDAY || category == ReminderCategory.ANNIVERSARY,
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically()
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
+                RemPingTextField(
                     value = personName,
                     onValueChange = { personName = it },
-                    label = { Text("Person's Name") },
-                    placeholder = { Text("e.g., Ananya Sharma", color = RemPingColors.TextMuted) },
-                    singleLine = true,
+                    label = "Person's Name",
+                    placeholder = "e.g., Ananya Sharma",
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    colors = remPingFieldColors(accent),
-                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
-
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    OutlinedTextField(
+                    RemPingTextField(
                         value = relationship,
                         onValueChange = { relationship = it },
-                        label = { Text("Relationship") },
-                        placeholder = { Text("Family, Friend...", color = RemPingColors.TextMuted) },
-                        singleLine = true,
+                        label = "Relationship",
+                        placeholder = "Family, Friend...",
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                        colors = remPingFieldColors(accent),
-                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.weight(1.2f)
                     )
-                    OutlinedTextField(
+                    RemPingTextField(
                         value = milestoneYearText,
                         onValueChange = { if (it.length <= 4 && it.all { c -> c.isDigit() }) milestoneYearText = it },
-                        label = { Text(if (category == ReminderCategory.BIRTHDAY) "Birth Year" else "Start Year") },
-                        placeholder = { Text("Optional", color = RemPingColors.TextMuted) },
-                        singleLine = true,
+                        label = if (category == ReminderCategory.BIRTHDAY) "Birth Year" else "Start Year",
+                        placeholder = "Optional",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        colors = remPingFieldColors(accent),
-                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.weight(1f)
                     )
                 }
-
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -506,21 +485,21 @@ fun QuickAddScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     listOf("Family", "Spouse", "Friend", "Colleague").forEach { rel ->
-                        GlassChip(
+                        RemPingFilterChip(
                             selected = relationship.equals(rel, ignoreCase = true),
                             onClick = { relationship = rel },
-                            accentColor = accent
+                            useGoldHighlight = false
                         ) {
-                            Text(rel, fontSize = 12.sp, color = RemPingColors.TextPrimary)
+                            Text(rel, fontSize = 12.sp, color = colors.textPrimary)
                         }
                     }
                 }
             }
         }
 
-        // Date & Time Presets
+        // Date & Time
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Due Date & Time", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = RemPingColors.TextSecondary)
+            Text("Due Date & Time", style = MaterialTheme.typography.labelMedium)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -533,12 +512,12 @@ fun QuickAddScreen(
                     "+7 Days" to LocalDate.now().plusDays(7),
                     "+1 Month" to LocalDate.now().plusMonths(1)
                 ).forEach { (label, date) ->
-                    GlassChip(
+                    RemPingFilterChip(
                         selected = false,
                         onClick = { dueMillis = applyPresetDate(dueMillis, date) },
-                        accentColor = RemPingColors.Cyan
+                        useGoldHighlight = false
                     ) {
-                        Text(label, fontSize = 12.sp, color = RemPingColors.TextPrimary)
+                        Text(label, fontSize = 12.sp, color = colors.textPrimary)
                     }
                 }
             }
@@ -547,34 +526,30 @@ fun QuickAddScreen(
                 Instant.ofEpochMilli(dueMillis).atZone(ZoneId.systemDefault())
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                Box(
+                RemPingCardSurface(
+                    shape = RemPingShapes.medium,
+                    contentPadding = PaddingValues(12.dp),
                     modifier = Modifier
                         .weight(1.3f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0x16FFFFFF))
-                        .border(1.dp, Color(0x2EFFFFFF), RoundedCornerShape(14.dp))
                         .clickable { showDatePicker = true }
-                        .padding(12.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.CalendarMonth, null, tint = accent, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.CalendarMonth, null, tint = colors.champagneGold, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(zdt.format(quickDateFmt), fontSize = 13.sp, color = RemPingColors.TextPrimary)
+                        Text(zdt.format(quickDateFmt), fontSize = 13.sp, color = colors.textPrimary)
                     }
                 }
-                Box(
+                RemPingCardSurface(
+                    shape = RemPingShapes.medium,
+                    contentPadding = PaddingValues(12.dp),
                     modifier = Modifier
                         .weight(0.9f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0x16FFFFFF))
-                        .border(1.dp, Color(0x2EFFFFFF), RoundedCornerShape(14.dp))
                         .clickable { showTimePicker = true }
-                        .padding(12.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Schedule, null, tint = accent, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.Schedule, null, tint = colors.champagneGold, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(zdt.format(quickTimeFmt), fontSize = 13.sp, color = RemPingColors.TextPrimary)
+                        Text(zdt.format(quickTimeFmt), fontSize = 13.sp, color = colors.textPrimary)
                     }
                 }
             }
@@ -583,7 +558,7 @@ fun QuickAddScreen(
         // Repeat Frequency
         if (!editSingleOccurrenceOnly) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Repeat", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = RemPingColors.TextSecondary)
+                Text("Repeat", style = MaterialTheme.typography.labelMedium)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -591,80 +566,69 @@ fun QuickAddScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     RecurrenceType.entries.forEach { rec ->
-                        GlassChip(
+                        RemPingFilterChip(
                             selected = recurrence == rec,
-                            onClick = { recurrence = rec },
-                            accentColor = accent
+                            onClick = { recurrence = rec }
                         ) {
-                            Text(rec.label, fontSize = 12.sp, color = RemPingColors.TextPrimary)
+                            Text(rec.label, fontSize = 12.sp, color = colors.textPrimary)
                         }
                     }
                 }
                 if (recurrence == RecurrenceType.EVERY_X_DAYS || recurrence == RecurrenceType.CUSTOM_MONTHS) {
-                    OutlinedTextField(
+                    RemPingTextField(
                         value = customIntervalText,
                         onValueChange = { if (it.length <= 3 && it.all { c -> c.isDigit() }) customIntervalText = it },
-                        label = {
-                            Text(if (recurrence == RecurrenceType.EVERY_X_DAYS) "Every how many days?" else "Every how many months?")
-                        },
-                        singleLine = true,
+                        label = if (recurrence == RecurrenceType.EVERY_X_DAYS) "Every how many days?" else "Every how many months?",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        colors = remPingFieldColors(accent),
-                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
         }
 
-        // Notification Timing Presets
+        // Notification Timing
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Notification Timing", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = RemPingColors.TextSecondary)
+            Text("Notification Timing", style = MaterialTheme.typography.labelMedium)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val presets = listOf(
+                listOf(
                     0 to "On due date",
                     1440 to "1 day before",
                     4320 to "3 days before",
                     10080 to "7 days before"
-                )
-                presets.forEach { (mins, label) ->
-                    GlassChip(
+                ).forEach { (mins, label) ->
+                    RemPingFilterChip(
                         selected = leadMinutes == mins,
-                        onClick = { leadMinutes = mins },
-                        accentColor = accent
+                        onClick = { leadMinutes = mins }
                     ) {
-                        Text(label, fontSize = 12.sp, color = RemPingColors.TextPrimary)
+                        Text(label, fontSize = 12.sp, color = colors.textPrimary)
                     }
                 }
-                GlassChip(
+                RemPingFilterChip(
                     selected = leadMinutes !in listOf(0, 1440, 4320, 10080),
-                    onClick = { showCustomLeadDialog = true },
-                    accentColor = accent
+                    onClick = { showCustomLeadDialog = true }
                 ) {
-                    Text("Custom", fontSize = 12.sp, color = RemPingColors.TextPrimary)
+                    Text("Custom", fontSize = 12.sp, color = colors.textPrimary)
                 }
             }
         }
 
         // Notes
-        OutlinedTextField(
+        RemPingTextField(
             value = notes,
             onValueChange = { notes = it },
-            label = { Text("Notes (optional)") },
-            placeholder = { Text("Account #, gift ideas, location...", color = RemPingColors.TextMuted) },
+            label = "Notes (optional)",
+            placeholder = "Account #, gift ideas, location...",
+            singleLine = false,
             maxLines = 3,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            colors = remPingFieldColors(accent),
-            shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth()
         )
 
-        // Save CTA
         val effectiveTitle = title.ifBlank {
             if (personName.isNotBlank() && category == ReminderCategory.BIRTHDAY) "$personName's Birthday"
             else if (personName.isNotBlank() && category == ReminderCategory.ANNIVERSARY) "$personName Anniversary"
@@ -672,45 +636,32 @@ fun QuickAddScreen(
         }
         val canSave = effectiveTitle.isNotBlank()
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(
-                    if (canSave) RemPingColors.TextPrimary else Color(0x18FFFFFF)
+        RemPingPrimaryButton(
+            text = if (isEditing) "Save Changes" else "Save Reminder",
+            enabled = canSave,
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onSave(
+                    editingReminder?.id,
+                    effectiveTitle,
+                    category,
+                    dueMillis,
+                    recurrence,
+                    customIntervalText.toIntOrNull()?.coerceAtLeast(1) ?: 1,
+                    amountText.toDoubleOrNull(),
+                    currency,
+                    isAutoPay,
+                    isImportant,
+                    leadMinutes,
+                    personName,
+                    relationship,
+                    milestoneYearText.toIntOrNull(),
+                    notes
                 )
-                .clickable(enabled = canSave) {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onSave(
-                        editingReminder?.id,
-                        effectiveTitle,
-                        category,
-                        dueMillis,
-                        recurrence,
-                        customIntervalText.toIntOrNull()?.coerceAtLeast(1) ?: 1,
-                        amountText.toDoubleOrNull(),
-                        currency,
-                        isAutoPay,
-                        isImportant,
-                        leadMinutes,
-                        personName,
-                        relationship,
-                        milestoneYearText.toIntOrNull(),
-                        notes
-                    )
-                }
-                .padding(vertical = 15.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = if (isEditing) "Save Changes" else "Save Reminder",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (canSave) RemPingColors.DeepMidnight else RemPingColors.TextMuted
-            )
-        }
+            }
+        )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(Modifier.height(24.dp))
     }
 
     if (showDatePicker) {
@@ -740,7 +691,11 @@ fun QuickAddScreen(
         val cur = Instant.ofEpochMilli(dueMillis).atZone(ZoneId.systemDefault()).toLocalTime()
         val timeState = rememberTimePickerState(initialHour = cur.hour, initialMinute = cur.minute)
         Dialog(onDismissRequest = { showTimePicker = false }) {
-            GlassCard(strong = true, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+            RemPingGlassSurface(
+                shape = RemPingShapes.large,
+                contentPadding = PaddingValues(RemPingSpacing.lg),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     TimePicker(state = timeState)
                     Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
@@ -760,17 +715,19 @@ fun QuickAddScreen(
     if (showCustomLeadDialog) {
         var hoursText by remember { mutableStateOf((leadMinutes / 60).coerceAtLeast(1).toString()) }
         Dialog(onDismissRequest = { showCustomLeadDialog = false }) {
-            GlassCard(strong = true, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+            RemPingGlassSurface(
+                shape = RemPingShapes.large,
+                contentPadding = PaddingValues(RemPingSpacing.xl),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column {
                     Text("Custom Advance Alert", style = MaterialTheme.typography.headlineSmall)
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(
+                    RemPingTextField(
                         value = hoursText,
                         onValueChange = { if (it.all { c -> c.isDigit() }) hoursText = it },
-                        label = { Text("Hours before due time") },
+                        label = "Hours before due time",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        colors = remPingFieldColors(accent),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(12.dp))
@@ -779,7 +736,7 @@ fun QuickAddScreen(
                         TextButton(onClick = {
                             leadMinutes = (hoursText.toIntOrNull() ?: 2).coerceAtLeast(1) * 60
                             showCustomLeadDialog = false
-                        }) { Text("Apply", color = accent, fontWeight = FontWeight.Bold) }
+                        }) { Text("Apply", color = colors.champagneGold, fontWeight = FontWeight.SemiBold) }
                     }
                 }
             }
@@ -792,16 +749,3 @@ private fun applyPresetDate(currentMillis: Long, date: LocalDate): Long {
     val time = Instant.ofEpochMilli(currentMillis).atZone(zone).toLocalTime()
     return date.atTime(time).atZone(zone).toInstant().toEpochMilli()
 }
-
-@Composable
-private fun remPingFieldColors(accent: Color) = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = accent.copy(alpha = 0.85f),
-    unfocusedBorderColor = Color(0x33FFFFFF),
-    focusedLabelColor = accent,
-    unfocusedLabelColor = RemPingColors.TextSecondary,
-    focusedTextColor = RemPingColors.TextPrimary,
-    unfocusedTextColor = RemPingColors.TextPrimary,
-    cursorColor = accent,
-    focusedContainerColor = Color(0x14FFFFFF),
-    unfocusedContainerColor = Color(0x0DFFFFFF)
-)

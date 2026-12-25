@@ -18,11 +18,18 @@ enum class ReminderSortOrder(val label: String) {
     TITLE("Title")
 }
 
+enum class ThemeMode(val label: String) {
+    DARK("Dark"),
+    LIGHT("Light"),
+    SYSTEM("System")
+}
+
 data class UserPreferences(
     val userName: String = "Friend",
     val defaultCurrency: String = "₹",
     val timelineCompactMode: Boolean = false,
-    val sortOrder: ReminderSortOrder = ReminderSortOrder.DUE_DATE
+    val sortOrder: ReminderSortOrder = ReminderSortOrder.DUE_DATE,
+    val themeMode: ThemeMode = ThemeMode.DARK
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -32,17 +39,24 @@ class UserPreferencesRepository(private val context: Context) {
         val DEFAULT_CURRENCY = stringPreferencesKey("default_currency")
         val TIMELINE_COMPACT = booleanPreferencesKey("timeline_compact_mode")
         val SORT_ORDER = stringPreferencesKey("sort_order")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
         val sortName = prefs[Keys.SORT_ORDER] ?: ReminderSortOrder.DUE_DATE.name
         val sortOrder = runCatching { ReminderSortOrder.valueOf(sortName) }
             .getOrDefault(ReminderSortOrder.DUE_DATE)
+
+        val themeName = prefs[Keys.THEME_MODE] ?: ThemeMode.DARK.name
+        val themeMode = runCatching { ThemeMode.valueOf(themeName) }
+            .getOrDefault(ThemeMode.DARK)
+
         UserPreferences(
             userName = prefs[Keys.USER_NAME] ?: "Friend",
             defaultCurrency = prefs[Keys.DEFAULT_CURRENCY] ?: "₹",
             timelineCompactMode = prefs[Keys.TIMELINE_COMPACT] ?: false,
-            sortOrder = sortOrder
+            sortOrder = sortOrder,
+            themeMode = themeMode
         )
     }
 
@@ -60,5 +74,9 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setSortOrder(order: ReminderSortOrder) {
         context.dataStore.edit { it[Keys.SORT_ORDER] = order.name }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }
     }
 }

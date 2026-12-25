@@ -1,0 +1,274 @@
+package com.remping.app.ui.screens
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Timeline
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import com.remping.app.data.CompletionHistoryEntity
+import com.remping.app.data.ThemeMode
+import com.remping.app.ui.RemPingUiState
+import com.remping.app.ui.components.RemPingCardSurface
+import com.remping.app.ui.components.RemPingFilterChip
+import com.remping.app.ui.components.RemPingGlassSurface
+import com.remping.app.ui.components.RemPingTextField
+import com.remping.app.ui.theme.RemPingShapes
+import com.remping.app.ui.theme.RemPingSpacing
+import com.remping.app.ui.theme.RemPingThemeTokens
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private val moreHistoryFmt = DateTimeFormatter.ofPattern("MMM d • h:mm a")
+
+@Composable
+fun MoreScreen(
+    state: RemPingUiState,
+    recentHistory: List<CompletionHistoryEntity>,
+    onOpenTimeline: () -> Unit,
+    onThemeChange: (ThemeMode) -> Unit,
+    onCurrencyChange: (String) -> Unit,
+    onUserNameChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = RemPingThemeTokens.colors
+    var showNameDialog by remember { mutableStateOf(false) }
+
+    LazyColumn(
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = modifier.fillMaxSize()
+    ) {
+        item {
+            Text("More", style = MaterialTheme.typography.headlineLarge)
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "Schedule views, appearance & preferences",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+
+        // Upcoming Timeline Shortcut
+        item {
+            RemPingCardSurface(
+                shape = RemPingShapes.medium,
+                contentPadding = PaddingValues(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenTimeline)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Outlined.Timeline,
+                            contentDescription = null,
+                            tint = colors.champagneGold,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("Upcoming Timeline", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Chronological view grouped by Today, Tomorrow & This Week",
+                                fontSize = 12.sp,
+                                color = colors.textSecondary
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = colors.textMuted
+                    )
+                }
+            }
+        }
+
+        // Appearance (Dark / Light / System)
+        item {
+            RemPingCardSurface(
+                shape = RemPingShapes.medium,
+                contentPadding = PaddingValues(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Appearance", style = MaterialTheme.typography.titleMedium)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        ThemeMode.entries.forEach { mode ->
+                            RemPingFilterChip(
+                                selected = state.preferences.themeMode == mode,
+                                onClick = { onThemeChange(mode) },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = mode.label,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colors.textPrimary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Profile & Default Currency
+        item {
+            RemPingCardSurface(
+                shape = RemPingShapes.medium,
+                contentPadding = PaddingValues(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showNameDialog = true }
+                    ) {
+                        Column {
+                            Text("Display Name", style = MaterialTheme.typography.titleMedium)
+                            Text(state.preferences.userName, fontSize = 12.sp, color = colors.textSecondary)
+                        }
+                        Text("Edit", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.champagneGold)
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Default Currency", style = MaterialTheme.typography.titleMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("₹", "$", "€", "£").forEach { sym ->
+                                RemPingFilterChip(
+                                    selected = state.preferences.defaultCurrency == sym,
+                                    onClick = { onCurrencyChange(sym) }
+                                ) {
+                                    Text(sym, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Recent Completion History
+        if (recentHistory.isNotEmpty()) {
+            item {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.History,
+                        contentDescription = null,
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Recent Activity", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
+                }
+            }
+            items(recentHistory.take(8), key = { "hist_${it.id}" }) { entry ->
+                val dateStr = Instant.ofEpochMilli(entry.completedAtMillis)
+                    .atZone(ZoneId.systemDefault())
+                    .format(moreHistoryFmt)
+                RemPingCardSurface(
+                    shape = RemPingShapes.small,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(entry.reminderTitle, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary)
+                            Text(dateStr, fontSize = 11.sp, color = colors.textSecondary)
+                        }
+                        if (entry.amountPaid != null) {
+                            Text(
+                                text = "${entry.currencySymbol}${String.format("%.0f", entry.amountPaid)}",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.sageGreen
+                            )
+                        } else {
+                            Text("Done", fontSize = 11.sp, color = colors.sageGreen)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showNameDialog) {
+        var nameInput by remember { mutableStateOf(state.preferences.userName) }
+        Dialog(onDismissRequest = { showNameDialog = false }) {
+            RemPingGlassSurface(
+                shape = RemPingShapes.large,
+                contentPadding = PaddingValues(RemPingSpacing.xl),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column {
+                    Text("Your Name", style = MaterialTheme.typography.headlineSmall)
+                    Spacer(Modifier.height(12.dp))
+                    RemPingTextField(
+                        value = nameInput,
+                        onValueChange = { nameInput = it },
+                        label = "Display Name",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                        TextButton(onClick = { showNameDialog = false }) {
+                            Text("Cancel", color = colors.textSecondary)
+                        }
+                        TextButton(onClick = {
+                            onUserNameChange(nameInput)
+                            showNameDialog = false
+                        }) {
+                            Text("Save", color = colors.champagneGold, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,7 +1,12 @@
 package com.remping.app.ui.screens
 
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,50 +19,54 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.PriorityHigh
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.Today
-import androidx.compose.material.icons.rounded.Upcoming
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import androidx.core.app.NotificationManagerCompat
 import com.remping.app.data.ReminderEntity
 import com.remping.app.ui.RemPingUiState
-import com.remping.app.ui.components.GlassCard
+import com.remping.app.ui.components.RemPingEmptyState
+import com.remping.app.ui.components.RemPingGlassSurface
+import com.remping.app.ui.components.RemPingLogoMark
 import com.remping.app.ui.components.ReminderCard
-import com.remping.app.ui.theme.RemPingColors
+import com.remping.app.ui.theme.RemPingShapes
+import com.remping.app.ui.theme.RemPingSpacing
+import com.remping.app.ui.theme.RemPingThemeTokens
+import java.time.LocalDate
 import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
+private val headerDateFmt = DateTimeFormatter.ofPattern("EEEE, MMM d")
 
 @Composable
 fun HomeDashboardScreen(
     state: RemPingUiState,
     onReminderClick: (Long) -> Unit,
     onCompleteClick: (ReminderEntity) -> Unit,
-    onQuickAddClick: () -> Unit,
-    onUpdateUserName: (String) -> Unit,
+    onOpenMore: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showNameDialog by remember { mutableStateOf(false) }
+    val colors = RemPingThemeTokens.colors
+    val context = LocalContext.current
+    val notificationsEnabled = remember {
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
 
     val greeting = remember {
         val hour = LocalTime.now().hour
@@ -67,83 +76,136 @@ fun HomeDashboardScreen(
             else -> "Good evening"
         }
     }
+    val todayDateText = remember { LocalDate.now().format(headerDateFmt) }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxSize()
     ) {
-        // Greeting & Personalized Welcome
+        // Minimalist Brand + Greeting + Notification Status + Profile Shortcut
         item {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 6.dp)
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clickable { showNameDialog = true }
-                    ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RemPingLogoMark()
+                    Spacer(Modifier.width(10.dp))
+                    Column {
                         Text(
                             text = "$greeting, ${state.preferences.userName}",
-                            style = MaterialTheme.typography.headlineLarge
+                            style = MaterialTheme.typography.headlineSmall
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Icon(
-                            imageVector = Icons.Rounded.Edit,
-                            contentDescription = "Edit Name",
-                            tint = RemPingColors.TextMuted,
-                            modifier = Modifier.size(16.dp)
+                        Text(
+                            text = todayDateText,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.textSecondary
                         )
                     }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "Here is your personal briefing for today",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = RemPingColors.TextSecondary
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Notification status shortcut
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.secondarySurface)
+                            .border(0.75.dp, colors.hairlineBorder, RoundedCornerShape(10.dp))
+                            .clickable {
+                                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                }
+                                runCatching { context.startActivity(intent) }
+                            }
+                            .padding(horizontal = 9.dp, vertical = 7.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = if (notificationsEnabled) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsOff,
+                                contentDescription = "Notification Status",
+                                tint = if (notificationsEnabled) colors.sageGreen else colors.softAmber,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = if (notificationsEnabled) "Alerts on" else "Enable",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colors.textSecondary
+                            )
+                        }
+                    }
+
+                    // Profile / Settings shortcut
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(colors.secondarySurface)
+                            .border(0.75.dp, colors.hairlineBorder, CircleShape)
+                            .clickable(onClick = onOpenMore),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.PersonOutline,
+                            contentDescription = "Profile and Settings",
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Selective Glassmorphism: Overview Summary Card
+        item {
+            Spacer(Modifier.height(2.dp))
+            RemPingGlassSurface(
+                shape = RemPingShapes.large,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OverviewMetric(
+                        label = "Due Today",
+                        count = state.todayReminders.size,
+                        highlight = state.todayReminders.isNotEmpty(),
+                        modifier = Modifier.weight(1f)
+                    )
+                    VerticalHairline()
+                    OverviewMetric(
+                        label = "This Week",
+                        count = state.dueThisWeekCount,
+                        highlight = false,
+                        modifier = Modifier.weight(1f)
+                    )
+                    VerticalHairline()
+                    OverviewMetric(
+                        label = "This Month",
+                        count = state.dueThisMonthCount,
+                        highlight = false,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
         }
 
-        // Compact Overview: Due Soon / Due This Week / Due This Month
-        item {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                BriefingStatCard(
-                    label = "Due Soon",
-                    count = state.dueSoonCount,
-                    accent = RemPingColors.Cyan,
-                    modifier = Modifier.weight(1f)
-                )
-                BriefingStatCard(
-                    label = "This Week",
-                    count = state.dueThisWeekCount,
-                    accent = RemPingColors.Violet,
-                    modifier = Modifier.weight(1f)
-                )
-                BriefingStatCard(
-                    label = "This Month",
-                    count = state.dueThisMonthCount,
-                    accent = RemPingColors.SoftPink,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        // Overdue Section (highlighted if present)
+        // Overdue Section (Only shown when relevant)
         if (state.overdueReminders.isNotEmpty()) {
             item {
-                SectionHeader(
-                    title = "Needs Attention",
+                DashboardSectionTitle(
+                    title = "Overdue",
                     count = state.overdueReminders.size,
-                    icon = Icons.Rounded.PriorityHigh,
-                    accent = RemPingColors.OverdueRed
+                    isAlert = true
                 )
             }
             items(state.overdueReminders, key = { "overdue_${it.id}" }) { reminder ->
@@ -155,39 +217,20 @@ fun HomeDashboardScreen(
             }
         }
 
-        // Today Section
+        // Due Today Section
         item {
-            SectionHeader(
-                title = "Today",
-                count = state.todayReminders.size,
-                icon = Icons.Rounded.Today,
-                accent = RemPingColors.Cyan
+            DashboardSectionTitle(
+                title = "Due Today",
+                count = state.todayReminders.size
             )
         }
         if (state.todayReminders.isEmpty()) {
             item {
-                GlassCard(
-                    shape = RoundedCornerShape(20.dp),
-                    contentPadding = PaddingValues(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onQuickAddClick)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = null,
-                            tint = RemPingColors.Teal,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = "Nothing due today — tap + to add a reminder in seconds",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = RemPingColors.TextSecondary
-                        )
-                    }
-                }
+                RemPingEmptyState(
+                    icon = Icons.Outlined.CheckCircle,
+                    title = "Clear for today",
+                    subtitle = "No reminders due today. Tap + below to add one anytime."
+                )
             }
         } else {
             items(state.todayReminders, key = { "today_${it.id}" }) { reminder ->
@@ -199,36 +242,15 @@ fun HomeDashboardScreen(
             }
         }
 
-        // Important Section
-        if (state.importantReminders.isNotEmpty()) {
-            item {
-                SectionHeader(
-                    title = "Important",
-                    count = state.importantReminders.size,
-                    icon = Icons.Rounded.Star,
-                    accent = RemPingColors.Amber
-                )
-            }
-            items(state.importantReminders.take(4), key = { "imp_${it.id}" }) { reminder ->
-                ReminderCard(
-                    reminder = reminder,
-                    onCardClick = { onReminderClick(reminder.id) },
-                    onCompleteClick = { onCompleteClick(reminder) }
-                )
-            }
-        }
-
         // Upcoming Section
         if (state.upcomingReminders.isNotEmpty()) {
             item {
-                SectionHeader(
+                DashboardSectionTitle(
                     title = "Upcoming",
-                    count = state.upcomingReminders.size,
-                    icon = Icons.Rounded.Upcoming,
-                    accent = RemPingColors.Violet
+                    count = state.upcomingReminders.size
                 )
             }
-            items(state.upcomingReminders.take(5), key = { "up_${it.id}" }) { reminder ->
+            items(state.upcomingReminders.take(6), key = { "upcoming_${it.id}" }) { reminder ->
                 ReminderCard(
                     reminder = reminder,
                     onCardClick = { onReminderClick(reminder.id) },
@@ -237,111 +259,71 @@ fun HomeDashboardScreen(
             }
         }
     }
-
-    if (showNameDialog) {
-        var nameInput by remember { mutableStateOf(state.preferences.userName) }
-        Dialog(onDismissRequest = { showNameDialog = false }) {
-            GlassCard(
-                strong = true,
-                accentGlow = RemPingColors.Cyan,
-                shape = RoundedCornerShape(24.dp),
-                contentPadding = PaddingValues(20.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column {
-                    Text("Personalize Greeting", style = MaterialTheme.typography.headlineSmall)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = nameInput,
-                        onValueChange = { nameInput = it },
-                        label = { Text("Your Name") },
-                        singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = RemPingColors.Cyan,
-                            unfocusedBorderColor = Color(0x33FFFFFF),
-                            focusedTextColor = RemPingColors.TextPrimary,
-                            unfocusedTextColor = RemPingColors.TextPrimary
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                        TextButton(onClick = { showNameDialog = false }) { Text("Cancel") }
-                        TextButton(onClick = {
-                            onUpdateUserName(nameInput)
-                            showNameDialog = false
-                        }) {
-                            Text("Save", color = RemPingColors.Cyan, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable
-private fun BriefingStatCard(
+private fun OverviewMetric(
     label: String,
     count: Int,
-    accent: Color,
+    highlight: Boolean,
     modifier: Modifier = Modifier
 ) {
-    GlassCard(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        accentGlow = accent,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
+    val colors = RemPingThemeTokens.colors
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
     ) {
-        Column {
-            Text(
-                text = count.toString(),
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                color = RemPingColors.TextPrimary
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = label,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                color = accent
-            )
-        }
+        Text(
+            text = count.toString(),
+            fontSize = 20.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (highlight) colors.champagneGold else colors.textPrimary
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            color = colors.textSecondary
+        )
     }
 }
 
 @Composable
-private fun SectionHeader(
+private fun VerticalHairline() {
+    val colors = RemPingThemeTokens.colors
+    Box(
+        modifier = Modifier
+            .width(0.75.dp)
+            .height(28.dp)
+            .background(colors.hairlineBorder)
+    )
+}
+
+@Composable
+private fun DashboardSectionTitle(
     title: String,
     count: Int,
-    icon: ImageVector,
-    accent: Color
+    isAlert: Boolean = false
 ) {
+    val colors = RemPingThemeTokens.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 6.dp)
+            .padding(top = RemPingSpacing.sm)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = accent,
-            modifier = Modifier.size(18.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontSize = 17.sp
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (isAlert) colors.mutedRed else colors.textPrimary
         )
-        Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = "$count",
             fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = accent
+            fontWeight = FontWeight.Medium,
+            color = if (isAlert) colors.mutedRed else colors.textMuted
         )
     }
 }
