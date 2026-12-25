@@ -58,22 +58,42 @@ import com.remping.app.ui.theme.RemPingThemeTokens
 @Composable
 fun RemPingBackground(modifier: Modifier = Modifier) {
     val colors = RemPingThemeTokens.colors
+    val verticalGradient = if (colors.isDark) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFF10131C),
+                colors.background,
+                Color(0xFF0E1017)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFFFAF8F3),
+                colors.background,
+                Color(0xFFEEEAE0)
+            )
+        )
+    }
+
     Canvas(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(verticalGradient)
     ) {
-        if (colors.isDark) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0x182A303C), Color.Transparent),
-                    center = Offset(size.width * 0.5f, 0f),
-                    radius = size.width * 0.95f
-                ),
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = if (colors.isDark) {
+                    listOf(Color(0x1AC8AD7F), Color(0x0D6E859E), Color.Transparent)
+                } else {
+                    listOf(Color(0x18C8AD7F), Color(0x0A4E6882), Color.Transparent)
+                },
                 center = Offset(size.width * 0.5f, 0f),
-                radius = size.width * 0.95f
-            )
-        }
+                radius = size.width * 0.9f
+            ),
+            center = Offset(size.width * 0.5f, 0f),
+            radius = size.width * 0.9f
+        )
     }
 }
 

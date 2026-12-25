@@ -19,27 +19,41 @@ enum class ReminderSortOrder(val label: String) {
 }
 
 enum class ThemeMode(val label: String) {
+    SYSTEM("Phone"),
     DARK("Dark"),
-    LIGHT("Light"),
-    SYSTEM("System")
+    LIGHT("Light")
+}
+
+enum class SignInMethod(val label: String) {
+    NONE("Not Signed In"),
+    GOOGLE("Google Account"),
+    EMAIL("Email & Password"),
+    PHONE("Phone / Passkey"),
+    GUEST("Offline Guest")
 }
 
 data class UserPreferences(
     val userName: String = "Friend",
+    val userEmail: String = "",
     val defaultCurrency: String = "₹",
     val timelineCompactMode: Boolean = false,
     val sortOrder: ReminderSortOrder = ReminderSortOrder.DUE_DATE,
-    val themeMode: ThemeMode = ThemeMode.DARK
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val hasCompletedAuth: Boolean = false,
+    val signInMethod: SignInMethod = SignInMethod.NONE
 )
 
 class UserPreferencesRepository(private val context: Context) {
 
     private object Keys {
         val USER_NAME = stringPreferencesKey("user_name")
+        val USER_EMAIL = stringPreferencesKey("user_email")
         val DEFAULT_CURRENCY = stringPreferencesKey("default_currency")
         val TIMELINE_COMPACT = booleanPreferencesKey("timeline_compact_mode")
         val SORT_ORDER = stringPreferencesKey("sort_order")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val HAS_COMPLETED_AUTH = booleanPreferencesKey("has_completed_auth")
+        val SIGN_IN_METHOD = stringPreferencesKey("sign_in_method")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -47,16 +61,23 @@ class UserPreferencesRepository(private val context: Context) {
         val sortOrder = runCatching { ReminderSortOrder.valueOf(sortName) }
             .getOrDefault(ReminderSortOrder.DUE_DATE)
 
-        val themeName = prefs[Keys.THEME_MODE] ?: ThemeMode.DARK.name
+        val themeName = prefs[Keys.THEME_MODE] ?: ThemeMode.SYSTEM.name
         val themeMode = runCatching { ThemeMode.valueOf(themeName) }
-            .getOrDefault(ThemeMode.DARK)
+            .getOrDefault(ThemeMode.SYSTEM)
+
+        val methodName = prefs[Keys.SIGN_IN_METHOD] ?: SignInMethod.NONE.name
+        val signInMethod = runCatching { SignInMethod.valueOf(methodName) }
+            .getOrDefault(SignInMethod.NONE)
 
         UserPreferences(
             userName = prefs[Keys.USER_NAME] ?: "Friend",
+            userEmail = prefs[Keys.USER_EMAIL] ?: "",
             defaultCurrency = prefs[Keys.DEFAULT_CURRENCY] ?: "₹",
             timelineCompactMode = prefs[Keys.TIMELINE_COMPACT] ?: false,
             sortOrder = sortOrder,
-            themeMode = themeMode
+            themeMode = themeMode,
+            hasCompletedAuth = prefs[Keys.HAS_COMPLETED_AUTH] ?: false,
+            signInMethod = signInMethod
         )
     }
 
@@ -78,5 +99,22 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun signIn(method: SignInMethod, name: String, email: String = "") {
+        context.dataStore.edit {
+            it[Keys.HAS_COMPLETED_AUTH] = true
+            it[Keys.SIGN_IN_METHOD] = method.name
+            if (name.isNotBlank()) it[Keys.USER_NAME] = name.trim()
+            it[Keys.USER_EMAIL] = email.trim()
+        }
+    }
+
+    suspend fun signOut() {
+        context.dataStore.edit {
+            it[Keys.HAS_COMPLETED_AUTH] = false
+            it[Keys.SIGN_IN_METHOD] = SignInMethod.NONE.name
+            it[Keys.USER_EMAIL] = ""
+        }
     }
 }

@@ -1,5 +1,11 @@
 package com.remping.app.ui.screens
 
+import android.app.AlarmManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,7 +22,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,16 +38,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.core.app.NotificationManagerCompat
 import com.remping.app.data.CompletionHistoryEntity
 import com.remping.app.data.ThemeMode
 import com.remping.app.ui.RemPingUiState
 import com.remping.app.ui.components.RemPingCardSurface
 import com.remping.app.ui.components.RemPingFilterChip
 import com.remping.app.ui.components.RemPingGlassSurface
+import com.remping.app.ui.components.RemPingSecondaryButton
+import com.remping.app.ui.components.RemPingStatusIndicator
 import com.remping.app.ui.components.RemPingTextField
 import com.remping.app.ui.theme.RemPingShapes
 import com.remping.app.ui.theme.RemPingSpacing
@@ -57,10 +70,24 @@ fun MoreScreen(
     onThemeChange: (ThemeMode) -> Unit,
     onCurrencyChange: (String) -> Unit,
     onUserNameChange: (String) -> Unit,
+    onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = RemPingThemeTokens.colors
+    val context = LocalContext.current
     var showNameDialog by remember { mutableStateOf(false) }
+
+    val notificationsEnabled = remember {
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+    val exactAlarmsGranted = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            am.canScheduleExactAlarms()
+        } else {
+            true
+        }
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 112.dp),
@@ -71,7 +98,7 @@ fun MoreScreen(
             Text("More", style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(2.dp))
             Text(
-                text = "Schedule views, appearance & preferences",
+                text = "Schedule views, device readiness & preferences",
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -116,7 +143,79 @@ fun MoreScreen(
             }
         }
 
-        // Appearance (Dark / Light / System)
+        // Device Readiness & Permissions
+        item {
+            RemPingCardSurface(
+                shape = RemPingShapes.medium,
+                contentPadding = PaddingValues(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Device Readiness", style = MaterialTheme.typography.titleMedium)
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                }
+                                runCatching { context.startActivity(intent) }
+                            }
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.NotificationsActive, null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text("Notifications", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary)
+                                Text("Tap to manage OS alert channel", fontSize = 11.sp, color = colors.textMuted)
+                            }
+                        }
+                        RemPingStatusIndicator(
+                            text = if (notificationsEnabled) "Allowed" else "Blocked",
+                            color = if (notificationsEnabled) colors.sageGreen else colors.mutedRed
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                    val intent = Intent(
+                                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                        Uri.parse("package:${context.packageName}")
+                                    )
+                                    runCatching { context.startActivity(intent) }
+                                }
+                            }
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Alarm, null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text("Exact Alarms", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary)
+                                Text(
+                                    if (exactAlarmsGranted) "On-time delivery active" else "Tap to allow exact timing",
+                                    fontSize = 11.sp,
+                                    color = colors.textMuted
+                                )
+                            }
+                        }
+                        RemPingStatusIndicator(
+                            text = if (exactAlarmsGranted) "Exact" else "Fallback",
+                            color = if (exactAlarmsGranted) colors.sageGreen else colors.softAmber
+                        )
+                    }
+                }
+            }
+        }
+
+        // Appearance (Phone / Dark / Light)
         item {
             RemPingCardSurface(
                 shape = RemPingShapes.medium,
@@ -148,7 +247,7 @@ fun MoreScreen(
             }
         }
 
-        // Profile & Default Currency
+        // Account, Profile & Default Currency
         item {
             RemPingCardSurface(
                 shape = RemPingShapes.medium,
@@ -164,8 +263,16 @@ fun MoreScreen(
                             .clickable { showNameDialog = true }
                     ) {
                         Column {
-                            Text("Display Name", style = MaterialTheme.typography.titleMedium)
-                            Text(state.preferences.userName, fontSize = 12.sp, color = colors.textSecondary)
+                            Text("Account & Profile", style = MaterialTheme.typography.titleMedium)
+                            val sub = buildString {
+                                append(state.preferences.userName)
+                                append(" • ")
+                                append(state.preferences.signInMethod.label)
+                                if (state.preferences.userEmail.isNotBlank()) {
+                                    append(" (${state.preferences.userEmail})")
+                                }
+                            }
+                            Text(sub, fontSize = 12.sp, color = colors.textSecondary)
                         }
                         Text("Edit", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.champagneGold)
                     }
@@ -183,6 +290,13 @@ fun MoreScreen(
                             }
                         }
                     }
+
+                    RemPingSecondaryButton(
+                        text = "Switch Account / Sign Out",
+                        icon = Icons.AutoMirrored.Outlined.Logout,
+                        onClick = onSignOut,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }

@@ -11,6 +11,7 @@ import com.remping.app.data.RecurrenceType
 import com.remping.app.data.ReminderCategory
 import com.remping.app.data.ReminderEntity
 import com.remping.app.data.ReminderSortOrder
+import com.remping.app.data.SignInMethod
 import com.remping.app.data.ThemeMode
 import com.remping.app.data.TimelineBucket
 import com.remping.app.data.UserPreferences
@@ -195,6 +196,14 @@ class RemPingViewModel(application: Application) : AndroidViewModel(application)
 
     fun setDefaultCurrency(currency: String) {
         viewModelScope.launch { prefsRepo.setDefaultCurrency(currency) }
+    }
+
+    fun signIn(method: SignInMethod, name: String, email: String = "") {
+        viewModelScope.launch { prefsRepo.signIn(method, name, email) }
+    }
+
+    fun signOut() {
+        viewModelScope.launch { prefsRepo.signOut() }
     }
 
     fun observeRecentHistory(): Flow<List<CompletionHistoryEntity>> =

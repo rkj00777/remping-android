@@ -1,9 +1,11 @@
 package com.remping.app.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -65,6 +67,7 @@ import com.remping.app.ui.components.RemPingBackground
 import com.remping.app.ui.components.RemPingGlassSurface
 import com.remping.app.ui.components.RemPingQuickAddFab
 import com.remping.app.ui.screens.HomeDashboardScreen
+import com.remping.app.ui.screens.LoginScreen
 import com.remping.app.ui.screens.MoreScreen
 import com.remping.app.ui.screens.PeopleScreen
 import com.remping.app.ui.screens.QuickAddScreen
@@ -164,101 +167,117 @@ fun RemPingRoot(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.TopCenter
             ) {
-                Scaffold(
-                    containerColor = Color.Transparent,
-                    modifier = Modifier
-                        .widthIn(max = 720.dp)
-                        .fillMaxSize(),
-                    snackbarHost = {
-                        SnackbarHost(
-                            hostState = snackbarHostState,
-                            modifier = Modifier.padding(bottom = if (showBottomBar) 88.dp else 16.dp)
+                AnimatedContent(
+                    targetState = state.preferences.hasCompletedAuth,
+                    transitionSpec = { fadeIn(RemPingMotion.standardTween()) togetherWith fadeOut(RemPingMotion.standardTween()) },
+                    label = "auth_gate"
+                ) { signedIn ->
+                    if (!signedIn) {
+                        LoginScreen(
+                            onSignIn = { method, name, email ->
+                                viewModel.signIn(method, name, email)
+                            },
+                            modifier = Modifier
+                                .widthIn(max = 520.dp)
+                                .statusBarsPadding()
                         )
-                    },
-                    bottomBar = {
-                        if (showBottomBar) {
-                            RemPingBottomBar(
-                                currentRoute = currentRoute,
-                                onNavigate = { target ->
-                                    navController.navigate(target) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
+                    } else {
+                        Scaffold(
+                            containerColor = Color.Transparent,
+                            modifier = Modifier
+                                .widthIn(max = 720.dp)
+                                .fillMaxSize(),
+                            snackbarHost = {
+                                SnackbarHost(
+                                    hostState = snackbarHostState,
+                                    modifier = Modifier.padding(bottom = if (showBottomBar) 88.dp else 16.dp)
+                                )
+                            },
+                            bottomBar = {
+                                if (showBottomBar) {
+                                    RemPingBottomBar(
+                                        currentRoute = currentRoute,
+                                        onNavigate = { target ->
+                                            navController.navigate(target) {
+                                                popUpTo(navController.graph.findStartDestination().id) {
+                                                    saveState = true
+                                                }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        },
+                                        onQuickAddClick = {
+                                            editingReminder = null
+                                            initialAddCategory = null
+                                            editSingleOccurrenceOnly = false
+                                            navController.navigate(RemPingRoute.QuickAdd.route)
                                         }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                onQuickAddClick = {
-                                    editingReminder = null
-                                    initialAddCategory = null
-                                    editSingleOccurrenceOnly = false
-                                    navController.navigate(RemPingRoute.QuickAdd.route)
+                                    )
                                 }
-                            )
-                        }
-                    }
-                ) { innerPadding ->
-                    NavHost(
-                        navController = navController,
-                        startDestination = RemPingRoute.Home.route,
-                        enterTransition = { fadeIn(RemPingMotion.standardTween()) },
-                        exitTransition = { fadeOut(RemPingMotion.standardTween()) },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding)
-                            .statusBarsPadding()
-                    ) {
-                        composable(RemPingRoute.Home.route) {
-                            HomeDashboardScreen(
-                                state = state,
-                                onReminderClick = { id -> navController.navigate(RemPingRoute.Details.create(id)) },
-                                onCompleteClick = { viewModel.completeOrAdvance(it) },
-                                onOpenMore = {
-                                    navController.navigate(RemPingRoute.More.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
+                            }
+                        ) { innerPadding ->
+                            NavHost(
+                                navController = navController,
+                                startDestination = RemPingRoute.Home.route,
+                                enterTransition = { fadeIn(RemPingMotion.standardTween()) },
+                                exitTransition = { fadeOut(RemPingMotion.standardTween()) },
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(innerPadding)
+                                    .statusBarsPadding()
+                            ) {
+                                composable(RemPingRoute.Home.route) {
+                                    HomeDashboardScreen(
+                                        state = state,
+                                        onReminderClick = { id -> navController.navigate(RemPingRoute.Details.create(id)) },
+                                        onCompleteClick = { viewModel.completeOrAdvance(it) },
+                                        onOpenMore = {
+                                            navController.navigate(RemPingRoute.More.route) {
+                                                popUpTo(navController.graph.findStartDestination().id) {
+                                                    saveState = true
+                                                }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
                                         }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
+                                    )
                                 }
-                            )
-                        }
 
-                        composable(RemPingRoute.Reminders.route) {
-                            RemindersListScreen(
-                                state = state,
-                                onFilterChange = { viewModel.setListFilter(it) },
-                                onSearchChange = { viewModel.setSearchQuery(it) },
-                                onSortChange = { viewModel.setSortOrder(it) },
-                                onReminderClick = { id -> navController.navigate(RemPingRoute.Details.create(id)) },
-                                onCompleteClick = { viewModel.completeOrAdvance(it) }
-                            )
-                        }
+                                composable(RemPingRoute.Reminders.route) {
+                                    RemindersListScreen(
+                                        state = state,
+                                        onFilterChange = { viewModel.setListFilter(it) },
+                                        onSearchChange = { viewModel.setSearchQuery(it) },
+                                        onSortChange = { viewModel.setSortOrder(it) },
+                                        onReminderClick = { id -> navController.navigate(RemPingRoute.Details.create(id)) },
+                                        onCompleteClick = { viewModel.completeOrAdvance(it) }
+                                    )
+                                }
 
-                        composable(RemPingRoute.People.route) {
-                            PeopleScreen(
-                                state = state,
-                                onAddPersonClick = {
-                                    editingReminder = null
-                                    initialAddCategory = ReminderCategory.BIRTHDAY
-                                    editSingleOccurrenceOnly = false
-                                    navController.navigate(RemPingRoute.QuickAdd.route)
-                                },
-                                onPersonReminderClick = { id -> navController.navigate(RemPingRoute.Details.create(id)) }
-                            )
-                        }
+                                composable(RemPingRoute.People.route) {
+                                    PeopleScreen(
+                                        state = state,
+                                        onAddPersonClick = {
+                                            editingReminder = null
+                                            initialAddCategory = ReminderCategory.BIRTHDAY
+                                            editSingleOccurrenceOnly = false
+                                            navController.navigate(RemPingRoute.QuickAdd.route)
+                                        },
+                                        onPersonReminderClick = { id -> navController.navigate(RemPingRoute.Details.create(id)) }
+                                    )
+                                }
 
-                        composable(RemPingRoute.More.route) {
-                            MoreScreen(
-                                state = state,
-                                recentHistory = recentHistory,
-                                onOpenTimeline = { navController.navigate(RemPingRoute.Timeline.route) },
-                                onThemeChange = { viewModel.setThemeMode(it) },
-                                onCurrencyChange = { viewModel.setDefaultCurrency(it) },
-                                onUserNameChange = { viewModel.setUserName(it) }
-                            )
-                        }
+                                composable(RemPingRoute.More.route) {
+                                    MoreScreen(
+                                        state = state,
+                                        recentHistory = recentHistory,
+                                        onOpenTimeline = { navController.navigate(RemPingRoute.Timeline.route) },
+                                        onThemeChange = { viewModel.setThemeMode(it) },
+                                        onCurrencyChange = { viewModel.setDefaultCurrency(it) },
+                                        onUserNameChange = { viewModel.setUserName(it) },
+                                        onSignOut = { viewModel.signOut() }
+                                    )
+                                }
 
                         composable(RemPingRoute.Timeline.route) {
                             UpcomingTimelineScreen(
@@ -349,6 +368,8 @@ fun RemPingRoot(
                                 }
                             )
                         }
+                    }
+                }
                     }
                 }
             }
