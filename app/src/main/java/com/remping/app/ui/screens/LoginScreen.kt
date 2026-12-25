@@ -1,8 +1,9 @@
 package com.remping.app.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,14 +13,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Fingerprint
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material3.Icon
@@ -32,32 +34,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.remping.app.data.SignInMethod
+import com.remping.app.ui.components.RemPingCardSurface
 import com.remping.app.ui.components.RemPingGlassSurface
 import com.remping.app.ui.components.RemPingLogoMark
 import com.remping.app.ui.components.RemPingPrimaryButton
-import com.remping.app.ui.components.RemPingSecondaryButton
 import com.remping.app.ui.components.RemPingTextField
 import com.remping.app.ui.theme.RemPingShapes
 import com.remping.app.ui.theme.RemPingThemeTokens
 
 @Composable
 fun LoginScreen(
-    onSignIn: (method: SignInMethod, name: String, email: String) -> Unit,
+    initialName: String = "",
+    onContinueOffline: (name: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = RemPingThemeTokens.colors
-    var name by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var showPhoneMode by remember { mutableStateOf(false) }
-    var phoneInput by remember { mutableStateOf("") }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var name by remember(initialName) {
+        mutableStateOf(if (initialName == "Friend") "" else initialName)
+    }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -76,12 +76,13 @@ fun LoginScreen(
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Quietly organized bills, moments, and plans",
+            text = "Private, offline-first personal life organizer",
             style = MaterialTheme.typography.bodyMedium
         )
 
         Spacer(Modifier.height(24.dp))
 
+        // Primary Offline Local Profile Onboarding
         RemPingGlassSurface(
             shape = RemPingShapes.large,
             contentPadding = PaddingValues(18.dp),
@@ -89,146 +90,105 @@ fun LoginScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = if (showPhoneMode) "Sign in with Phone" else "Sign in with Email",
+                    text = "Local Profile",
                     style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = "Your reminders, bills, and milestones are stored privately on this device. No account required.",
+                    style = MaterialTheme.typography.bodyMedium
                 )
 
                 RemPingTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = "Your Name",
+                    label = "Your Name (optional)",
                     placeholder = "e.g., Rahul",
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                AnimatedVisibility(visible = !showPhoneMode) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        RemPingTextField(
-                            value = email,
-                            onValueChange = {
-                                email = it
-                                errorMessage = null
-                            },
-                            label = "Email",
-                            placeholder = "you@example.com",
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                            leadingIcon = { Icon(Icons.Outlined.MailOutline, null, tint = colors.textMuted) },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        RemPingTextField(
-                            value = password,
-                            onValueChange = {
-                                password = it
-                                errorMessage = null
-                            },
-                            label = "Password",
-                            placeholder = "Minimum 6 characters",
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            leadingIcon = { Icon(Icons.Outlined.Lock, null, tint = colors.textMuted) },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-
-                AnimatedVisibility(visible = showPhoneMode) {
-                    RemPingTextField(
-                        value = phoneInput,
-                        onValueChange = {
-                            phoneInput = it
-                            errorMessage = null
-                        },
-                        label = "Mobile Number",
-                        placeholder = "+91 98765 43210",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        leadingIcon = { Icon(Icons.Outlined.PhoneAndroid, null, tint = colors.textMuted) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                errorMessage?.let { err ->
-                    Text(text = err, fontSize = 12.sp, color = colors.mutedRed)
-                }
-
                 RemPingPrimaryButton(
-                    text = if (showPhoneMode) "Continue with Phone" else "Sign In",
-                    onClick = {
-                        if (showPhoneMode) {
-                            if (phoneInput.filter { it.isDigit() }.length < 8) {
-                                errorMessage = "Enter a valid mobile number"
-                            } else {
-                                val resolvedName = name.ifBlank { "Friend" }
-                                onSignIn(SignInMethod.PHONE, resolvedName, phoneInput)
-                            }
-                        } else {
-                            if (!email.contains("@") || password.length < 6) {
-                                errorMessage = "Enter a valid email and 6+ character password"
-                            } else {
-                                val resolvedName = name.ifBlank { email.substringBefore("@").replaceFirstChar { it.uppercase() } }
-                                onSignIn(SignInMethod.EMAIL, resolvedName, email)
-                            }
-                        }
-                    }
-                )
-
-                Text(
-                    text = if (showPhoneMode) "Use Email & Password instead" else "Use Phone / Passkey instead",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.champagneGold,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .clickable {
-                            showPhoneMode = !showPhoneMode
-                            errorMessage = null
-                        }
-                        .padding(vertical = 2.dp)
+                    text = "Continue Offline",
+                    onClick = { onContinueOffline(name.trim().ifEmpty { "Friend" }) }
                 )
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(18.dp))
 
-        // Alternative Sign-In Methods
+        // Honest Future Cloud / Account Sign-In Options (Disabled / Coming Soon)
         Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            RemPingSecondaryButton(
-                text = "Continue with Google",
+            Text(
+                text = "Cloud Sync & Accounts",
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textMuted,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+            ComingSoonAuthRow(
                 icon = Icons.Outlined.AccountCircle,
-                tint = colors.textPrimary,
-                onClick = {
-                    val resolvedName = name.ifBlank { "Google User" }
-                    onSignIn(SignInMethod.GOOGLE, resolvedName, email)
-                },
-                modifier = Modifier.fillMaxWidth()
+                label = "Google Sign-In"
             )
-
-            RemPingSecondaryButton(
-                text = "Continue with Passkey / Biometric",
+            ComingSoonAuthRow(
+                icon = Icons.Outlined.MailOutline,
+                label = "Email & Password"
+            )
+            ComingSoonAuthRow(
+                icon = Icons.Outlined.PhoneAndroid,
+                label = "Phone & Passkey"
+            )
+            ComingSoonAuthRow(
                 icon = Icons.Outlined.Fingerprint,
-                tint = colors.champagneGold,
-                onClick = {
-                    val resolvedName = name.ifBlank { "Friend" }
-                    onSignIn(SignInMethod.PHONE, resolvedName, "")
-                },
-                modifier = Modifier.fillMaxWidth()
+                label = "Biometric App Lock"
             )
+        }
+    }
+}
 
-            Row(
-                horizontalArrangement = Arrangement.Center,
+@Composable
+private fun ComingSoonAuthRow(
+    icon: ImageVector,
+    label: String
+) {
+    val colors = RemPingThemeTokens.colors
+    RemPingCardSurface(
+        shape = RemPingShapes.small,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = label,
+                    fontSize = 13.sp,
+                    color = colors.textSecondary
+                )
+            }
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        onSignIn(SignInMethod.GUEST, name.ifBlank { "Friend" }, "")
-                    }
-                    .padding(vertical = 10.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(colors.secondarySurface)
+                    .border(0.75.dp, colors.hairlineBorder, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
                 Text(
-                    text = "Continue offline as Guest",
-                    fontSize = 13.sp,
+                    text = "Coming Soon",
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
-                    color = colors.textSecondary
+                    color = colors.textMuted
                 )
             }
         }

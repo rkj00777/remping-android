@@ -110,4 +110,15 @@ class RecurrenceEngineTest {
         assertEquals(28, RecurrenceEngine.milestoneCount(1998, due2026, utc))
         assertNull(RecurrenceEngine.milestoneCount(2030, due2026, utc))
     }
+
+    @Test
+    fun `consecutive monthly cycles advance across year boundary`() {
+        val nov15 = ZonedDateTime.of(2026, 11, 15, 9, 0, 0, 0, ist).toInstant().toEpochMilli()
+        val dec15 = RecurrenceEngine.nextOccurrenceMillis(nov15, RecurrenceType.MONTHLY, 1, ist)
+        val jan15 = RecurrenceEngine.nextOccurrenceMillis(dec15, RecurrenceType.MONTHLY, 1, ist)
+        val janZdt = ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(jan15), ist)
+        assertEquals(2027, janZdt.year)
+        assertEquals(1, janZdt.monthValue)
+        assertEquals(15, janZdt.dayOfMonth)
+    }
 }

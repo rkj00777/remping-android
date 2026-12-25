@@ -71,6 +71,7 @@ class ReminderScheduler(private val context: Context) {
         alarmManager.cancel(
             buildPendingIntent(reminderId, isAdvance = false, requestCode = (reminderId * 2 + 1).toInt())
         )
+        ReminderAlarmReceiver.cancelNotificationsFor(context, reminderId)
     }
 
     private fun scheduleExactOrFallback(triggerAtMillis: Long, pendingIntent: PendingIntent) {

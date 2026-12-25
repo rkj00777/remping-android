@@ -168,14 +168,15 @@ fun RemPingRoot(
                 contentAlignment = Alignment.TopCenter
             ) {
                 AnimatedContent(
-                    targetState = state.preferences.hasCompletedAuth,
+                    targetState = state.preferences.hasCompletedOnboarding,
                     transitionSpec = { fadeIn(RemPingMotion.standardTween()) togetherWith fadeOut(RemPingMotion.standardTween()) },
                     label = "auth_gate"
-                ) { signedIn ->
-                    if (!signedIn) {
+                ) { onboarded ->
+                    if (!onboarded) {
                         LoginScreen(
-                            onSignIn = { method, name, email ->
-                                viewModel.signIn(method, name, email)
+                            initialName = state.preferences.userName,
+                            onContinueOffline = { name ->
+                                viewModel.completeOfflineOnboarding(name)
                             },
                             modifier = Modifier
                                 .widthIn(max = 520.dp)
@@ -275,7 +276,7 @@ fun RemPingRoot(
                                         onThemeChange = { viewModel.setThemeMode(it) },
                                         onCurrencyChange = { viewModel.setDefaultCurrency(it) },
                                         onUserNameChange = { viewModel.setUserName(it) },
-                                        onSignOut = { viewModel.signOut() }
+                                        onSwitchProfile = { viewModel.reopenOnboarding() }
                                     )
                                 }
 

@@ -46,6 +46,11 @@ app/src/main/java/com/remping/app/
     └── RemPingViewModel.kt
 ```
 
+## Offline-First & Device Readiness
+- RemPing stores all reminders, people milestones, and completion history locally via **Room** and **DataStore**—no account or internet connection is required.
+- Cloud Sign-In options (Google, Email, Phone/Passkey, Biometric) are marked **Coming Soon** until a backend is connected.
+- Under **More → Device Readiness**, users can inspect live OS **Notifications** and **Exact Alarms** permissions.
+
 ## Build & Test Instructions
 - **Run unit tests**:
   ```bash
@@ -56,9 +61,8 @@ app/src/main/java/com/remping/app/
   gradle assembleDebug
   # Output: app/build/outputs/apk/debug/app-debug.apk
   ```
-- **Build Release APK**:
+- **Build Release APK / App Bundle**:
   ```bash
-  gradle assembleRelease
-  # Output: app/build/outputs/apk/release/app-release.apk
+  gradle assembleRelease bundleRelease
   ```
-  > Note: `app/build.gradle.kts` enables R8 minification and resource shrinking for `release`. Configure your own release keystore before publishing to Google Play.
+  > Release signing is configured via `keystore.properties` or `REMPING_*` environment variables and never falls back to the debug key. See [`RELEASE_QA_CHECKLIST.md`](RELEASE_QA_CHECKLIST.md) for signing, device QA, and Play Store launch steps.

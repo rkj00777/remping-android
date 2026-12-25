@@ -22,16 +22,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.remping.app.data.CompletionHistoryEntity
 import com.remping.app.data.ThemeMode
 import com.remping.app.ui.RemPingUiState
@@ -70,23 +74,36 @@ fun MoreScreen(
     onThemeChange: (ThemeMode) -> Unit,
     onCurrencyChange: (String) -> Unit,
     onUserNameChange: (String) -> Unit,
-    onSignOut: () -> Unit,
+    onSwitchProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = RemPingThemeTokens.colors
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var showNameDialog by remember { mutableStateOf(false) }
 
-    val notificationsEnabled = remember {
+    fun checkNotifications(): Boolean =
         NotificationManagerCompat.from(context).areNotificationsEnabled()
-    }
-    val exactAlarmsGranted = remember {
+
+    fun checkExactAlarms(): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            am.canScheduleExactAlarms()
+            (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
         } else {
             true
         }
+
+    var notificationsEnabled by remember { mutableStateOf(checkNotifications()) }
+    var exactAlarmsGranted by remember { mutableStateOf(checkExactAlarms()) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsEnabled = checkNotifications()
+                exactAlarmsGranted = checkExactAlarms()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LazyColumn(
@@ -98,7 +115,7 @@ fun MoreScreen(
             Text("More", style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(2.dp))
             Text(
-                text = "Schedule views, device readiness & preferences",
+                text = "Schedule views, device readiness & local preferences",
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -117,7 +134,7 @@ fun MoreScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Icon(
                             imageVector = Icons.Outlined.Timeline,
                             contentDescription = null,
@@ -143,7 +160,7 @@ fun MoreScreen(
             }
         }
 
-        // Device Readiness & Permissions
+        // Device Readiness & Permissions (live-refreshed on ON_RESUME)
         item {
             RemPingCardSurface(
                 shape = RemPingShapes.medium,
@@ -165,7 +182,7 @@ fun MoreScreen(
                                 runCatching { context.startActivity(intent) }
                             }
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                             Icon(Icons.Outlined.NotificationsActive, null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(10.dp))
                             Column {
@@ -173,6 +190,7 @@ fun MoreScreen(
                                 Text("Tap to manage OS alert channel", fontSize = 11.sp, color = colors.textMuted)
                             }
                         }
+                        Spacer(Modifier.width(8.dp))
                         RemPingStatusIndicator(
                             text = if (notificationsEnabled) "Allowed" else "Blocked",
                             color = if (notificationsEnabled) colors.sageGreen else colors.mutedRed
@@ -194,7 +212,7 @@ fun MoreScreen(
                                 }
                             }
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                             Icon(Icons.Outlined.Alarm, null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(10.dp))
                             Column {
@@ -206,6 +224,7 @@ fun MoreScreen(
                                 )
                             }
                         }
+                        Spacer(Modifier.width(8.dp))
                         RemPingStatusIndicator(
                             text = if (exactAlarmsGranted) "Exact" else "Fallback",
                             color = if (exactAlarmsGranted) colors.sageGreen else colors.softAmber
@@ -247,7 +266,7 @@ fun MoreScreen(
             }
         }
 
-        // Account, Profile & Default Currency
+        // Local Profile & Default Currency
         item {
             RemPingCardSurface(
                 shape = RemPingShapes.medium,
@@ -262,17 +281,13 @@ fun MoreScreen(
                             .fillMaxWidth()
                             .clickable { showNameDialog = true }
                     ) {
-                        Column {
-                            Text("Account & Profile", style = MaterialTheme.typography.titleMedium)
-                            val sub = buildString {
-                                append(state.preferences.userName)
-                                append(" • ")
-                                append(state.preferences.signInMethod.label)
-                                if (state.preferences.userEmail.isNotBlank()) {
-                                    append(" (${state.preferences.userEmail})")
-                                }
-                            }
-                            Text(sub, fontSize = 12.sp, color = colors.textSecondary)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Local Profile", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "${state.preferences.userName} • Stored offline on this device",
+                                fontSize = 12.sp,
+                                color = colors.textSecondary
+                            )
                         }
                         Text("Edit", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.champagneGold)
                     }
@@ -292,9 +307,9 @@ fun MoreScreen(
                     }
 
                     RemPingSecondaryButton(
-                        text = "Switch Account / Sign Out",
-                        icon = Icons.AutoMirrored.Outlined.Logout,
-                        onClick = onSignOut,
+                        text = "Update Local Profile",
+                        icon = Icons.Outlined.PersonOutline,
+                        onClick = onSwitchProfile,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
