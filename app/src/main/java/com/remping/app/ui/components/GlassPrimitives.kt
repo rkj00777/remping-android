@@ -1,13 +1,8 @@
 package com.remping.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -54,26 +49,6 @@ import com.remping.app.ui.theme.RemPingColors
 
 @Composable
 fun AuroraCanvas(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "remping_aurora")
-    val drift1 by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(14000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "drift1"
-    )
-    val drift2 by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(18000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "drift2"
-    )
-
     Canvas(
         modifier = modifier
             .fillMaxSize()
@@ -82,34 +57,33 @@ fun AuroraCanvas(modifier: Modifier = Modifier) {
         val w = size.width
         val h = size.height
 
+        // Subtle, calm architectural slate-indigo radial sheen at top
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x3D6366F1), Color(0x106366F1), Color.Transparent),
-                center = Offset(w * (0.15f + 0.10f * drift1), h * (0.10f + 0.06f * drift2)),
+                colors = listOf(
+                    Color(0x281E293B),
+                    Color(0x0D0F172A),
+                    Color.Transparent
+                ),
+                center = Offset(w * 0.5f, -h * 0.05f),
+                radius = w * 1.1f
+            ),
+            center = Offset(w * 0.5f, -h * 0.05f),
+            radius = w * 1.1f
+        )
+
+        // Very faint cool ambient depth at bottom
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0x161E1B4B),
+                    Color.Transparent
+                ),
+                center = Offset(w * 0.85f, h * 0.88f),
                 radius = w * 0.75f
             ),
-            center = Offset(w * (0.15f + 0.10f * drift1), h * (0.10f + 0.06f * drift2)),
+            center = Offset(w * 0.85f, h * 0.88f),
             radius = w * 0.75f
-        )
-
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(Color(0x3322D3EE), Color(0x0D22D3EE), Color.Transparent),
-                center = Offset(w * (0.85f - 0.12f * drift2), h * (0.34f + 0.08f * drift1)),
-                radius = w * 0.65f
-            ),
-            center = Offset(w * (0.85f - 0.12f * drift2), h * (0.34f + 0.08f * drift1)),
-            radius = w * 0.65f
-        )
-
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(Color(0x2EF472B6), Color(0x10A78BFA), Color.Transparent),
-                center = Offset(w * (0.25f + 0.12f * drift2), h * (0.80f - 0.08f * drift1)),
-                radius = w * 0.68f
-            ),
-            center = Offset(w * (0.25f + 0.12f * drift2), h * (0.80f - 0.08f * drift1)),
-            radius = w * 0.68f
         )
     }
 }
@@ -117,7 +91,7 @@ fun AuroraCanvas(modifier: Modifier = Modifier) {
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = RoundedCornerShape(18.dp),
     accentGlow: Color = Color.Transparent,
     strong: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(16.dp),
@@ -125,14 +99,13 @@ fun GlassCard(
 ) {
     val fillBrush = Brush.linearGradient(
         colors = listOf(
-            if (strong) Color(0x2EFFFFFF) else Color(0x1FFFFFFF),
-            if (strong) Color(0x18FFFFFF) else Color(0x0EFFFFFF),
-            if (accentGlow != Color.Transparent) accentGlow.copy(alpha = 0.09f) else Color(0x08FFFFFF)
+            if (strong) Color(0xE0141926) else Color(0xB810141F),
+            if (strong) Color(0xEC0D111A) else Color(0xCC0A0D15)
         )
     )
     val borderBrush = Brush.linearGradient(
         colors = listOf(
-            if (accentGlow != Color.Transparent) accentGlow.copy(alpha = 0.48f) else RemPingColors.GlassBorderTop,
+            RemPingColors.GlassBorderTop,
             RemPingColors.GlassBorderBottom
         )
     )
@@ -141,7 +114,7 @@ fun GlassCard(
         modifier = modifier
             .clip(shape)
             .background(fillBrush)
-            .border(1.dp, borderBrush, shape)
+            .border(0.75.dp, borderBrush, shape)
             .padding(contentPadding),
         content = content
     )
@@ -158,33 +131,33 @@ fun GlassChip(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.94f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy),
         label = "chip_scale"
     )
     val bg by animateColorAsState(
-        targetValue = if (selected) accentColor.copy(alpha = 0.26f) else Color(0x14FFFFFF),
-        animationSpec = tween(200),
+        targetValue = if (selected) Color(0x24FFFFFF) else Color(0x0DFFFFFF),
+        animationSpec = tween(160),
         label = "chip_bg"
     )
     val border by animateColorAsState(
-        targetValue = if (selected) accentColor.copy(alpha = 0.8f) else Color(0x29FFFFFF),
-        animationSpec = tween(200),
+        targetValue = if (selected) accentColor.copy(alpha = 0.55f) else Color(0x18FFFFFF),
+        animationSpec = tween(160),
         label = "chip_border"
     )
 
     Box(
         modifier = modifier
             .scale(scale)
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(12.dp))
             .background(bg)
-            .border(1.dp, border, RoundedCornerShape(50))
+            .border(0.75.dp, border, RoundedCornerShape(12.dp))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick
             )
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 13.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
         content = content
     )
@@ -196,13 +169,13 @@ fun GlowingOrbFab(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = 58.dp
+    size: Dp = 46.dp
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.9f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy),
         label = "fab_scale"
     )
 
@@ -211,16 +184,7 @@ fun GlowingOrbFab(
             .scale(scale)
             .size(size)
             .clip(CircleShape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        RemPingColors.Cyan.copy(alpha = 0.85f),
-                        RemPingColors.Indigo.copy(alpha = 0.90f),
-                        RemPingColors.SoftPink.copy(alpha = 0.75f)
-                    )
-                )
-            )
-            .border(1.5.dp, Color(0x99FFFFFF), CircleShape)
+            .background(RemPingColors.TextPrimary)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -231,8 +195,8 @@ fun GlowingOrbFab(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = Color.White,
-            modifier = Modifier.size(28.dp)
+            tint = RemPingColors.DeepMidnight,
+            modifier = Modifier.size(22.dp)
         )
     }
 }
@@ -249,8 +213,7 @@ fun ConfirmationGlassDialog(
     Dialog(onDismissRequest = onDismiss) {
         GlassCard(
             strong = true,
-            accentGlow = confirmColor,
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(20.dp),
             contentPadding = PaddingValues(20.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -267,7 +230,7 @@ fun ConfirmationGlassDialog(
                         Text("Cancel", color = RemPingColors.TextSecondary)
                     }
                     TextButton(onClick = onConfirm) {
-                        Text(confirmLabel, color = confirmColor, fontWeight = FontWeight.Bold)
+                        Text(confirmLabel, color = confirmColor, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

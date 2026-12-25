@@ -323,7 +323,7 @@ private fun GlassBottomBar(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 18.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
@@ -331,13 +331,13 @@ private fun GlassBottomBar(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(30.dp))
+                .clip(RoundedCornerShape(22.dp))
                 .background(
                     Brush.linearGradient(
-                        colors = listOf(Color(0xCC0F1630), Color(0xD90A0E20))
+                        colors = listOf(Color(0xEA0D111A), Color(0xF2080B12))
                     )
                 )
-                .border(1.dp, Color(0x3DFFFFFF), RoundedCornerShape(30.dp))
+                .border(0.75.dp, Color(0x26FFFFFF), RoundedCornerShape(22.dp))
                 .padding(horizontal = 10.dp, vertical = 8.dp)
         ) {
             bottomTabs.take(2).forEach { tab ->
@@ -353,7 +353,7 @@ private fun GlassBottomBar(
                 icon = Icons.Rounded.Add,
                 contentDescription = "Quick Add Reminder",
                 onClick = onQuickAddClick,
-                size = 50.dp
+                size = 44.dp
             )
 
             bottomTabs.drop(2).forEach { tab ->
@@ -375,11 +375,11 @@ private fun BottomTabItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val tint = if (selected) RemPingColors.Cyan else RemPingColors.TextMuted
+    val tint = if (selected) RemPingColors.TextPrimary else RemPingColors.TextMuted
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 6.dp)
     ) {
@@ -387,13 +387,13 @@ private fun BottomTabItem(
             imageVector = tab.icon,
             contentDescription = tab.label,
             tint = tint,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(20.dp)
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(3.dp))
         Text(
             text = tab.label,
             fontSize = 10.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = tint
         )
     }

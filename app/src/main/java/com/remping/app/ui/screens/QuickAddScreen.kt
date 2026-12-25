@@ -675,17 +675,10 @@ fun QuickAddScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(14.dp))
                 .background(
-                    Brush.horizontalGradient(
-                        colors = if (canSave) {
-                            listOf(accent.copy(alpha = 0.85f), RemPingColors.Indigo.copy(alpha = 0.85f))
-                        } else {
-                            listOf(Color(0x22FFFFFF), Color(0x16FFFFFF))
-                        }
-                    )
+                    if (canSave) RemPingColors.TextPrimary else Color(0x18FFFFFF)
                 )
-                .border(1.dp, if (canSave) Color(0x88FFFFFF) else Color(0x22FFFFFF), RoundedCornerShape(18.dp))
                 .clickable(enabled = canSave) {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onSave(
@@ -712,8 +705,8 @@ fun QuickAddScreen(
             Text(
                 text = if (isEditing) "Save Changes" else "Save Reminder",
                 fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (canSave) Color.White else RemPingColors.TextMuted
+                fontWeight = FontWeight.SemiBold,
+                color = if (canSave) RemPingColors.DeepMidnight else RemPingColors.TextMuted
             )
         }
 

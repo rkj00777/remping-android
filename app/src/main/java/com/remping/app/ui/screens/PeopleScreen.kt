@@ -149,9 +149,8 @@ private fun PersonCelebrationCard(
     val milestone = RecurrenceEngine.milestoneCount(reminder.milestoneYear, reminder.dueDateMillis)
 
     GlassCard(
-        shape = RoundedCornerShape(22.dp),
-        accentGlow = accent,
-        contentPadding = PaddingValues(16.dp),
+        shape = RoundedCornerShape(16.dp),
+        contentPadding = PaddingValues(15.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
@@ -162,21 +161,17 @@ private fun PersonCelebrationCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(50.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(accent.copy(alpha = 0.35f), accent.copy(alpha = 0.12f))
-                        )
-                    )
-                    .border(1.dp, accent.copy(alpha = 0.55f), CircleShape),
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(accent.copy(alpha = 0.12f))
+                    .border(0.75.dp, accent.copy(alpha = 0.28f), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = if (reminder.category == ReminderCategory.BIRTHDAY) Icons.Rounded.Cake else Icons.Rounded.Favorite,
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
 

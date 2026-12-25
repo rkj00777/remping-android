@@ -14,16 +14,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
-import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Cake
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.TaskAlt
@@ -35,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -60,11 +56,11 @@ fun ReminderCategory.icon(): ImageVector = when (this) {
     ReminderCategory.BIRTHDAY -> Icons.Rounded.Cake
     ReminderCategory.ANNIVERSARY -> Icons.Rounded.Favorite
     ReminderCategory.TASK -> Icons.Rounded.TaskAlt
-    ReminderCategory.ONE_TIME -> Icons.Rounded.NotificationsActive
+    ReminderCategory.ONE_TIME -> Icons.Rounded.NotificationsNone
     ReminderCategory.FUTURE_ACTIVITY -> Icons.Rounded.RocketLaunch
 }
 
-private val cardDateFormatter = DateTimeFormatter.ofPattern("EEE, MMM d • h:mm a")
+private val cardDateFormatter = DateTimeFormatter.ofPattern("MMM d • h:mm a")
 
 @Composable
 fun ReminderCard(
@@ -87,150 +83,129 @@ fun ReminderCard(
         RecurrenceEngine.milestoneCount(reminder.milestoneYear, reminder.dueDateMillis)
     }
 
+    val statusColor = when {
+        reminder.isCompleted -> RemPingColors.Emerald
+        isOverdue -> RemPingColors.OverdueRed
+        days == 0L -> RemPingColors.Cyan
+        else -> RemPingColors.TextSecondary
+    }
+
     GlassCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onCardClick),
-        shape = RoundedCornerShape(22.dp),
-        accentGlow = if (isOverdue) RemPingColors.OverdueRed else accent,
-        contentPadding = PaddingValues(15.dp)
+        shape = RoundedCornerShape(16.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 13.dp)
     ) {
-        Column {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            // Subtle architectural icon tile
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accent.copy(alpha = 0.11f))
+                    .border(0.75.dp, accent.copy(alpha = 0.25f), RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.10f))
-                            )
-                        )
-                        .border(1.dp, accent.copy(alpha = 0.55f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = reminder.category.icon(),
-                        contentDescription = reminder.category.displayName,
-                        tint = accent,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = reminder.title,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                textDecoration = if (reminder.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
-                                color = if (reminder.isCompleted) RemPingColors.TextMuted else RemPingColors.TextPrimary
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        if (reminder.isImportant && !reminder.isCompleted) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Icon(
-                                imageVector = Icons.Rounded.Star,
-                                contentDescription = "Important",
-                                tint = RemPingColors.Amber,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = formattedDate,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = RemPingColors.TextSecondary
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                val statusColor = when {
-                    reminder.isCompleted -> RemPingColors.Emerald
-                    isOverdue -> RemPingColors.OverdueRed
-                    days == 0L -> RemPingColors.Cyan
-                    else -> accent
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(statusColor.copy(alpha = 0.18f))
-                        .border(1.dp, statusColor.copy(alpha = 0.5f), RoundedCornerShape(50))
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                ) {
-                    Text(
-                        text = if (reminder.isCompleted) "Completed" else countdown,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = statusColor
-                    )
-                }
+                Icon(
+                    imageVector = reminder.category.icon(),
+                    contentDescription = reminder.category.displayName,
+                    tint = accent,
+                    modifier = Modifier.size(18.dp)
+                )
             }
 
-            Spacer(modifier = Modifier.height(11.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    if (reminder.category == ReminderCategory.BILL && reminder.amount != null) {
-                        PillTag(
-                            text = "${reminder.currencySymbol}${String.format("%.2f", reminder.amount)}",
-                            color = RemPingColors.Amber
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = reminder.title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            textDecoration = if (reminder.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                            color = if (reminder.isCompleted) RemPingColors.TextMuted else RemPingColors.TextPrimary
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (reminder.isImportant && !reminder.isCompleted) {
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Icon(
+                            imageVector = Icons.Rounded.Star,
+                            contentDescription = "Important",
+                            tint = RemPingColors.Amber,
+                            modifier = Modifier.size(13.dp)
                         )
                     }
+                }
+
+                Spacer(modifier = Modifier.height(3.dp))
+
+                val metaLine = buildString {
+                    append(if (reminder.isCompleted) "Completed" else countdown)
+                    append(" • ")
+                    append(formattedDate)
                     if (reminder.recurrence != RecurrenceType.NONE) {
-                        PillTag(
-                            text = reminder.recurrence.badgeLabel(reminder.customInterval),
-                            color = accent,
-                            icon = Icons.Rounded.Repeat
-                        )
+                        append(" • ")
+                        append(reminder.recurrence.badgeLabel(reminder.customInterval))
                     }
                     if (milestone != null) {
-                        val label = if (reminder.category == ReminderCategory.BIRTHDAY) "Turns $milestone" else "${milestone}y"
-                        PillTag(text = label, color = accent, icon = Icons.Rounded.Bolt)
+                        append(" • ")
+                        append(if (reminder.category == ReminderCategory.BIRTHDAY) "Turns $milestone" else "${milestone}y")
                     }
+                }
+                Text(
+                    text = metaLine,
+                    fontSize = 12.sp,
+                    color = if (isOverdue) RemPingColors.OverdueRed else RemPingColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (reminder.category == ReminderCategory.BILL && reminder.amount != null) {
+                    Text(
+                        text = "${reminder.currencySymbol}${String.format("%.0f", reminder.amount)}",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = RemPingColors.TextPrimary
+                    )
                 }
 
                 if (!reminder.isCompleted) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(accent.copy(alpha = 0.22f))
-                            .border(1.dp, accent.copy(alpha = 0.6f), RoundedCornerShape(50))
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0x14FFFFFF))
+                            .border(0.75.dp, Color(0x26FFFFFF), RoundedCornerShape(8.dp))
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onCompleteClick()
                             }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = Icons.Rounded.Check,
                                 contentDescription = null,
-                                tint = RemPingColors.TextPrimary,
-                                modifier = Modifier.size(14.dp)
+                                tint = statusColor,
+                                modifier = Modifier.size(13.dp)
                             )
-                            Spacer(modifier = Modifier.width(5.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = reminder.category.actionVerb,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
                                 color = RemPingColors.TextPrimary
                             )
                         }
@@ -250,16 +225,17 @@ fun PillTag(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(color.copy(alpha = 0.14f))
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0x12FFFFFF))
+            .border(0.5.dp, color.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 7.dp, vertical = 3.dp)
     ) {
         if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(12.dp)
+                modifier = Modifier.size(11.dp)
             )
             Spacer(modifier = Modifier.width(4.dp))
         }
