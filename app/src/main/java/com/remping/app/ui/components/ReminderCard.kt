@@ -91,6 +91,7 @@ fun SwipeableReminderCard(
     val colors = RemPingThemeTokens.colors
     val haptic = LocalHapticFeedback.current
     val dismissState = rememberSwipeToDismissBoxState(
+        positionalThreshold = { totalDistance -> totalDistance * 0.45f },
         confirmValueChange = { value ->
             when (value) {
                 SwipeToDismissBoxValue.StartToEnd -> {

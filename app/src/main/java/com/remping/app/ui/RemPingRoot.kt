@@ -269,7 +269,13 @@ fun RemPingRoot(
                                             onSortChange = { viewModel.setSortOrder(it) },
                                             onReminderClick = { id -> navController.navigate(RemPingRoute.Details.create(id)) },
                                             onCompleteClick = { viewModel.completeOrAdvance(it) },
-                                            onSnoozeClick = { id -> viewModel.snooze(id, 60) }
+                                            onSnoozeClick = { id -> viewModel.snooze(id, 60) },
+                                            onAddClick = {
+                                                editingReminder = null
+                                                initialAddCategory = null
+                                                editSingleOccurrenceOnly = false
+                                                navController.navigate(RemPingRoute.QuickAdd.route)
+                                            }
                                         )
                                     }
 

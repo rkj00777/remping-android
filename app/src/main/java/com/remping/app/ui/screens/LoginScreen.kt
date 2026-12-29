@@ -2,6 +2,7 @@ package com.remping.app.ui.screens
 
 import android.Manifest
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -25,9 +26,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Cake
-import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -71,6 +72,10 @@ fun LoginScreen(
     var step by remember { mutableIntStateOf(0) }
     var name by remember(initialName) {
         mutableStateOf(if (initialName == "Friend") "" else initialName)
+    }
+
+    BackHandler(enabled = step > 0) {
+        step -= 1
     }
 
     val resolvedName = name.trim().ifEmpty { "Friend" }
@@ -132,7 +137,7 @@ fun LoginScreen(
                                     subtitle = "Remember milestones and people who matter"
                                 )
                                 ValuePillarRow(
-                                    icon = Icons.Outlined.EventNote,
+                                    icon = Icons.AutoMirrored.Outlined.EventNote,
                                     title = "Tasks & Future Plans",
                                     subtitle = "Natural-language quick add without calendar clutter"
                                 )

@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -293,10 +294,33 @@ fun HomeDashboardScreen(
                     ?: state.todayReminders.firstOrNull()
                     ?: state.upcomingReminders.firstOrNull()
 
+                val heroProgress by remember {
+                    derivedStateOf {
+                        if (listState.firstVisibleItemIndex > 0) 1f
+                        else (listState.firstVisibleItemScrollOffset / 240f).coerceIn(0f, 1f)
+                    }
+                }
+                val heroScale by animateFloatAsState(
+                    targetValue = 1f - (0.03f * heroProgress),
+                    animationSpec = RemPingMotion.standardTween(),
+                    label = "hero_scale"
+                )
+                val heroAlpha by animateFloatAsState(
+                    targetValue = 1f - (0.14f * heroProgress),
+                    animationSpec = RemPingMotion.standardTween(),
+                    label = "hero_alpha"
+                )
+
                 RemPingGlassSurface(
                     shape = RemPingShapes.large,
                     contentPadding = PaddingValues(18.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            scaleX = heroScale
+                            scaleY = heroScale
+                            alpha = heroAlpha
+                        }
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         if (nextUrgent != null) {

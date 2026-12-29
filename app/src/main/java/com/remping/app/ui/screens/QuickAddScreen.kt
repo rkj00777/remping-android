@@ -178,6 +178,10 @@ fun QuickAddScreen(
     var showTimePicker by remember { mutableStateOf(false) }
     var showCustomLeadDialog by remember { mutableStateOf(false) }
     var showAdvancedOptions by remember(editingReminder) { mutableStateOf(isEditing) }
+    var manualCategory by remember(editingReminder, initialCategory) { mutableStateOf(initialCategory != null) }
+    var manualRecurrence by remember(editingReminder) { mutableStateOf(false) }
+    var manualDate by remember(editingReminder) { mutableStateOf(false) }
+    var hasAutoDetected by remember { mutableStateOf(false) }
     var voiceStatusHint by remember { mutableStateOf<String?>(null) }
 
     val speechLauncher = rememberLauncherForActivityResult(
@@ -291,13 +295,20 @@ fun QuickAddScreen(
                         value = title,
                         onValueChange = { newVal ->
                             title = newVal
-                            if (!isEditing && newVal.length > 5) {
+                            if (!isEditing && newVal.trim().length > 4) {
                                 val parsed = NaturalInputParser.parse(newVal)
-                                parsed.suggestedCategory?.let { category = it }
+                                val anyMatch = parsed.suggestedCategory != null ||
+                                    parsed.suggestedAmount != null ||
+                                    parsed.suggestedRecurrence != null ||
+                                    parsed.suggestedDueMillis != null
+                                hasAutoDetected = anyMatch
+                                if (!manualCategory) parsed.suggestedCategory?.let { category = it }
                                 parsed.suggestedAmount?.let { amountText = it.toString() }
                                 parsed.suggestedCurrency?.let { currency = it }
-                                parsed.suggestedRecurrence?.let { recurrence = it }
-                                parsed.suggestedDueMillis?.let { dueMillis = it }
+                                if (!manualRecurrence) parsed.suggestedRecurrence?.let { recurrence = it }
+                                if (!manualDate) parsed.suggestedDueMillis?.let { dueMillis = it }
+                            } else {
+                                hasAutoDetected = false
                             }
                         },
                         placeholder = "e.g., Electricity bill ₹4,320 on the 15th every month",
@@ -334,10 +345,11 @@ fun QuickAddScreen(
                     Text(text = hint, fontSize = 11.sp, color = colors.steelBlue)
                 }
 
-                // Live Parsed Preview
-                AnimatedVisibility(visible = title.isNotBlank()) {
+                // Live Preview (clearly distinguishes auto-detected vs default schedule)
+                AnimatedVisibility(visible = title.trim().length >= 3) {
                     val previewZdt = Instant.ofEpochMilli(dueMillis).atZone(ZoneId.systemDefault())
                     val parsedAmt = amountText.toDoubleOrNull()
+                    val headerPrefix = if (hasAutoDetected) "DETECTED" else "WILL SAVE AS"
                     Column(
                         verticalArrangement = Arrangement.spacedBy(3.dp),
                         modifier = Modifier
@@ -353,7 +365,7 @@ fun QuickAddScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = category.displayName.uppercase(),
+                                text = "$headerPrefix • ${category.displayName.uppercase()}",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = 0.6.sp,
@@ -393,6 +405,7 @@ fun QuickAddScreen(
                         selected = selected,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            manualCategory = true
                             category = cat
                             if (!isEditing) {
                                 recurrence = when (cat) {

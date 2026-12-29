@@ -128,15 +128,15 @@ fun RemPingGlassSurface(
     val fillBrush = if (colors.isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                Color(0xCC1B1F2B),
-                Color(0xE611141C)
+                Color(0x781E2433),
+                Color(0x9A10131C)
             )
         )
     } else {
         Brush.verticalGradient(
             colors = listOf(
-                Color(0xEBFFFFFF),
-                Color(0xF2F5F2EA)
+                Color(0xA6FFFFFF),
+                Color(0xB8F5F2EA)
             )
         )
     }

@@ -41,6 +41,7 @@ import com.remping.app.ui.RemPingUiState
 import com.remping.app.ui.ReminderListFilter
 import com.remping.app.ui.components.RemPingEmptyState
 import com.remping.app.ui.components.RemPingFilterChip
+import com.remping.app.ui.components.RemPingPrimaryButton
 import com.remping.app.ui.components.RemPingTextField
 import com.remping.app.ui.components.SwipeableReminderCard
 import com.remping.app.ui.theme.RemPingThemeTokens
@@ -54,6 +55,7 @@ fun RemindersListScreen(
     onReminderClick: (Long) -> Unit,
     onCompleteClick: (ReminderEntity) -> Unit,
     onSnoozeClick: (Long) -> Unit,
+    onAddClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = RemPingThemeTokens.colors
@@ -166,11 +168,27 @@ fun RemindersListScreen(
                     state.listFilter == ReminderListFilter.COMPLETED -> "No completed items yet" to "Completed tasks and paid bills will appear here."
                     else -> "Inbox is clear" to "Tap + below to add a reminder in seconds."
                 }
-                RemPingEmptyState(
-                    icon = Icons.Outlined.Inbox,
-                    title = emptyTitle,
-                    subtitle = emptySubtitle
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    RemPingEmptyState(
+                        icon = Icons.Outlined.Inbox,
+                        title = emptyTitle,
+                        subtitle = emptySubtitle
+                    )
+                    when {
+                        state.searchQuery.isNotBlank() -> RemPingPrimaryButton(
+                            text = "Clear Search",
+                            onClick = { onSearchChange("") }
+                        )
+                        state.listFilter != ReminderListFilter.ALL -> RemPingPrimaryButton(
+                            text = "Show All Reminders",
+                            onClick = { onFilterChange(ReminderListFilter.ALL) }
+                        )
+                        else -> RemPingPrimaryButton(
+                            text = "Add Reminder",
+                            onClick = onAddClick
+                        )
+                    }
+                }
             }
         } else {
             val useGrouped = state.listFilter == ReminderListFilter.ALL &&
