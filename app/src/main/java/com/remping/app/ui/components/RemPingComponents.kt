@@ -61,9 +61,9 @@ fun RemPingBackground(modifier: Modifier = Modifier) {
     val verticalGradient = if (colors.isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                Color(0xFF10131C),
+                Color(0xFF0E1119),
                 colors.background,
-                Color(0xFF0E1017)
+                Color(0xFF0D0F16)
             )
         )
     } else {
@@ -71,7 +71,7 @@ fun RemPingBackground(modifier: Modifier = Modifier) {
             colors = listOf(
                 Color(0xFFFAF8F3),
                 colors.background,
-                Color(0xFFEEEAE0)
+                Color(0xFFEDE9DF)
             )
         )
     }
@@ -81,24 +81,41 @@ fun RemPingBackground(modifier: Modifier = Modifier) {
             .fillMaxSize()
             .background(verticalGradient)
     ) {
+        // Subtle top ambient light for smoked-glass refraction
         drawCircle(
             brush = Brush.radialGradient(
                 colors = if (colors.isDark) {
-                    listOf(Color(0x1AC8AD7F), Color(0x0D6E859E), Color.Transparent)
+                    listOf(Color(0x22C8AD7F), Color(0x126E859E), Color.Transparent)
                 } else {
-                    listOf(Color(0x18C8AD7F), Color(0x0A4E6882), Color.Transparent)
+                    listOf(Color(0x1EC8AD7F), Color(0x0D4E6882), Color.Transparent)
                 },
-                center = Offset(size.width * 0.5f, 0f),
-                radius = size.width * 0.9f
+                center = Offset(size.width * 0.5f, size.height * 0.04f),
+                radius = size.width * 0.85f
             ),
-            center = Offset(size.width * 0.5f, 0f),
-            radius = size.width * 0.9f
+            center = Offset(size.width * 0.5f, size.height * 0.04f),
+            radius = size.width * 0.85f
+        )
+
+        // Subtle lower-edge depth behind floating bottom navigation
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = if (colors.isDark) {
+                    listOf(Color(0x146E859E), Color.Transparent)
+                } else {
+                    listOf(Color(0x10A3844E), Color.Transparent)
+                },
+                center = Offset(size.width * 0.5f, size.height * 0.96f),
+                radius = size.width * 0.7f
+            ),
+            center = Offset(size.width * 0.5f, size.height * 0.96f),
+            radius = size.width * 0.7f
         )
     }
 }
 
 /**
- * Selective translucent glass surface for navigation, modals, and key overview cards.
+ * Layered smoked-glass surface with specular top-edge highlight for hero cards,
+ * bottom navigation, and modal overlays.
  */
 @Composable
 fun RemPingGlassSurface(
@@ -108,21 +125,48 @@ fun RemPingGlassSurface(
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = RemPingThemeTokens.colors
-    val fillBrush = Brush.linearGradient(
-        colors = listOf(
-            colors.glassSurface,
-            colors.surface.copy(alpha = if (colors.isDark) 0.88f else 0.96f)
+    val fillBrush = if (colors.isDark) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xCC1B1F2B),
+                Color(0xE611141C)
+            )
         )
-    )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xEBFFFFFF),
+                Color(0xF2F5F2EA)
+            )
+        )
+    }
+    val specularBorder = if (colors.isDark) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0x38FFFFFF),
+                Color(0x10FFFFFF)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFFFFFFFF),
+                Color(0xFFD9D3C7)
+            )
+        )
+    }
+
     Box(
         modifier = modifier
-            .then(
-                if (!colors.isDark) Modifier.shadow(4.dp, shape, ambientColor = Color(0x14000000), spotColor = Color(0x10000000))
-                else Modifier
+            .shadow(
+                elevation = if (colors.isDark) 12.dp else 6.dp,
+                shape = shape,
+                ambientColor = Color(0x28000000),
+                spotColor = Color(0x20000000)
             )
             .clip(shape)
             .background(fillBrush)
-            .border(0.75.dp, colors.glassBorder, shape)
+            .border(0.75.dp, specularBorder, shape)
             .padding(contentPadding),
         content = content
     )

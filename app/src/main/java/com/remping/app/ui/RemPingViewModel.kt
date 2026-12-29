@@ -35,6 +35,7 @@ enum class ReminderListFilter(val label: String) {
 }
 
 data class RemPingUiState(
+    val isPreferencesLoaded: Boolean = false,
     val allReminders: List<ReminderEntity> = emptyList(),
     val preferences: UserPreferences = UserPreferences(),
     val dueSoonCount: Int = 0,
@@ -71,12 +72,6 @@ class RemPingViewModel(application: Application) : AndroidViewModel(application)
 
     private val _events = MutableSharedFlow<RemPingUiEvent>()
     val events = _events.asSharedFlow()
-
-    init {
-        viewModelScope.launch {
-            repository.seedSampleDataIfEmpty()
-        }
-    }
 
     val uiState: StateFlow<RemPingUiState> = combine(
         repository.observeAll(),
@@ -143,6 +138,7 @@ class RemPingViewModel(application: Application) : AndroidViewModel(application)
             }
 
         RemPingUiState(
+            isPreferencesLoaded = true,
             allReminders = all,
             preferences = prefs,
             dueSoonCount = dueSoon,
@@ -195,6 +191,10 @@ class RemPingViewModel(application: Application) : AndroidViewModel(application)
 
     fun setDefaultCurrency(currency: String) {
         viewModelScope.launch { prefsRepo.setDefaultCurrency(currency) }
+    }
+
+    fun setDefaultReminderTime(hour: Int, minute: Int = 0) {
+        viewModelScope.launch { prefsRepo.setDefaultReminderTime(hour, minute) }
     }
 
     fun completeOfflineOnboarding(name: String) {

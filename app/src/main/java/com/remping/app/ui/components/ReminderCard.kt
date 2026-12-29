@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,11 +23,16 @@ import androidx.compose.material.icons.outlined.Cake
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Snooze
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -62,6 +68,85 @@ fun ReminderCategory.minimalIcon(): ImageVector = when (this) {
 
 private val cardDateFmt = DateTimeFormatter.ofPattern("MMM d • h:mm a")
 private val personDateFmt = DateTimeFormatter.ofPattern("MMMM d")
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SwipeableReminderCard(
+    reminder: ReminderEntity,
+    onCardClick: () -> Unit,
+    onCompleteClick: () -> Unit,
+    onSnoozeClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (reminder.isCompleted) {
+        ReminderCard(
+            reminder = reminder,
+            onCardClick = onCardClick,
+            onCompleteClick = onCompleteClick,
+            modifier = modifier
+        )
+        return
+    }
+
+    val colors = RemPingThemeTokens.colors
+    val haptic = LocalHapticFeedback.current
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            when (value) {
+                SwipeToDismissBoxValue.StartToEnd -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onCompleteClick()
+                    false
+                }
+                SwipeToDismissBoxValue.EndToStart -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onSnoozeClick()
+                    false
+                }
+                SwipeToDismissBoxValue.Settled -> false
+            }
+        }
+    )
+
+    SwipeToDismissBox(
+        state = dismissState,
+        modifier = modifier,
+        backgroundContent = {
+            val isComplete = dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd
+            val isSnooze = dismissState.targetValue == SwipeToDismissBoxValue.EndToStart
+            val bgColor = when {
+                isComplete -> colors.sageGreen.copy(alpha = 0.18f)
+                isSnooze -> colors.steelBlue.copy(alpha = 0.18f)
+                else -> colors.secondarySurface.copy(alpha = 0.5f)
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = if (isSnooze) Arrangement.End else Arrangement.Start,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RemPingShapes.medium)
+                    .background(bgColor)
+                    .padding(horizontal = 18.dp)
+            ) {
+                if (isComplete) {
+                    Icon(Icons.Outlined.Check, contentDescription = null, tint = colors.sageGreen, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(reminder.category.actionVerb, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.sageGreen)
+                } else if (isSnooze) {
+                    Text("Snooze 1h", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.steelBlue)
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.Outlined.Snooze, contentDescription = null, tint = colors.steelBlue, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    ) {
+        ReminderCard(
+            reminder = reminder,
+            onCardClick = onCardClick,
+            onCompleteClick = onCompleteClick
+        )
+    }
+}
 
 @Composable
 fun ReminderCard(

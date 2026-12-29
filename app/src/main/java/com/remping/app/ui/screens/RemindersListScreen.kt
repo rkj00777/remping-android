@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.remping.app.data.RecurrenceEngine
 import com.remping.app.data.ReminderEntity
 import com.remping.app.data.ReminderSortOrder
 import com.remping.app.ui.RemPingUiState
@@ -41,7 +42,7 @@ import com.remping.app.ui.ReminderListFilter
 import com.remping.app.ui.components.RemPingEmptyState
 import com.remping.app.ui.components.RemPingFilterChip
 import com.remping.app.ui.components.RemPingTextField
-import com.remping.app.ui.components.ReminderCard
+import com.remping.app.ui.components.SwipeableReminderCard
 import com.remping.app.ui.theme.RemPingThemeTokens
 
 @Composable
@@ -52,6 +53,7 @@ fun RemindersListScreen(
     onSortChange: (ReminderSortOrder) -> Unit,
     onReminderClick: (Long) -> Unit,
     onCompleteClick: (ReminderEntity) -> Unit,
+    onSnoozeClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = RemPingThemeTokens.colors
@@ -69,7 +71,14 @@ fun RemindersListScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 18.dp, vertical = 4.dp)
         ) {
-            Text("Reminders", style = MaterialTheme.typography.headlineLarge)
+            Column {
+                Text("Inbox", style = MaterialTheme.typography.headlineLarge)
+                Text(
+                    text = "Swipe right to complete • left to snooze",
+                    fontSize = 11.sp,
+                    color = colors.textMuted
+                )
+            }
 
             Box {
                 RemPingFilterChip(
@@ -121,7 +130,6 @@ fun RemindersListScreen(
                 .padding(horizontal = 18.dp, vertical = 6.dp)
         )
 
-        // Primary compact filters + secondary status filters
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -152,24 +160,82 @@ fun RemindersListScreen(
                     .padding(24.dp),
                 contentAlignment = Alignment.Center
             ) {
+                val (emptyTitle, emptySubtitle) = when {
+                    state.searchQuery.isNotBlank() -> "No search results" to "Try a different keyword or clear your search."
+                    state.listFilter == ReminderListFilter.BILLS -> "No bills scheduled" to "Add a recurring bill or subscription using +."
+                    state.listFilter == ReminderListFilter.COMPLETED -> "No completed items yet" to "Completed tasks and paid bills will appear here."
+                    else -> "Inbox is clear" to "Tap + below to add a reminder in seconds."
+                }
                 RemPingEmptyState(
                     icon = Icons.Outlined.Inbox,
-                    title = "No matching reminders",
-                    subtitle = "Try another filter or tap + below to create a reminder."
+                    title = emptyTitle,
+                    subtitle = emptySubtitle
                 )
             }
         } else {
+            val useGrouped = state.listFilter == ReminderListFilter.ALL &&
+                state.preferences.sortOrder == ReminderSortOrder.DUE_DATE &&
+                state.searchQuery.isBlank()
+
             LazyColumn(
                 contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(state.filteredListReminders, key = { it.id }) { reminder ->
-                    ReminderCard(
-                        reminder = reminder,
-                        onCardClick = { onReminderClick(reminder.id) },
-                        onCompleteClick = { onCompleteClick(reminder) }
-                    )
+                if (useGrouped) {
+                    val now = System.currentTimeMillis()
+                    val overdue = state.filteredListReminders.filter { RecurrenceEngine.isOverdue(it, now) }
+                    val today = state.filteredListReminders.filter { !RecurrenceEngine.isOverdue(it, now) && RecurrenceEngine.daysUntil(it.dueDateMillis, now) == 0L }
+                    val upcoming = state.filteredListReminders.filter { RecurrenceEngine.daysUntil(it.dueDateMillis, now) > 0 }
+
+                    if (overdue.isNotEmpty()) {
+                        item(key = "grp_overdue") {
+                            Text("Overdue", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.mutedRed)
+                        }
+                        items(overdue, key = { it.id }) { reminder ->
+                            SwipeableReminderCard(
+                                reminder = reminder,
+                                onCardClick = { onReminderClick(reminder.id) },
+                                onCompleteClick = { onCompleteClick(reminder) },
+                                onSnoozeClick = { onSnoozeClick(reminder.id) }
+                            )
+                        }
+                    }
+                    if (today.isNotEmpty()) {
+                        item(key = "grp_today") {
+                            Text("Due Today", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.champagneGold)
+                        }
+                        items(today, key = { it.id }) { reminder ->
+                            SwipeableReminderCard(
+                                reminder = reminder,
+                                onCardClick = { onReminderClick(reminder.id) },
+                                onCompleteClick = { onCompleteClick(reminder) },
+                                onSnoozeClick = { onSnoozeClick(reminder.id) }
+                            )
+                        }
+                    }
+                    if (upcoming.isNotEmpty()) {
+                        item(key = "grp_upcoming") {
+                            Text("Upcoming", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
+                        }
+                        items(upcoming, key = { it.id }) { reminder ->
+                            SwipeableReminderCard(
+                                reminder = reminder,
+                                onCardClick = { onReminderClick(reminder.id) },
+                                onCompleteClick = { onCompleteClick(reminder) },
+                                onSnoozeClick = { onSnoozeClick(reminder.id) }
+                            )
+                        }
+                    }
+                } else {
+                    items(state.filteredListReminders, key = { it.id }) { reminder ->
+                        SwipeableReminderCard(
+                            reminder = reminder,
+                            onCardClick = { onReminderClick(reminder.id) },
+                            onCompleteClick = { onCompleteClick(reminder) },
+                            onSnoozeClick = { onSnoozeClick(reminder.id) }
+                        )
+                    }
                 }
             }
         }

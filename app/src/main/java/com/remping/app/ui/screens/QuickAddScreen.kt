@@ -102,6 +102,8 @@ fun QuickAddScreen(
     initialCategory: ReminderCategory?,
     editSingleOccurrenceOnly: Boolean,
     defaultCurrency: String,
+    defaultHour: Int = 9,
+    defaultMinute: Int = 0,
     onBack: () -> Unit,
     onSave: (
         editingId: Long?,
@@ -163,9 +165,11 @@ fun QuickAddScreen(
     }
     var notes by remember(editingReminder) { mutableStateOf(editingReminder?.notes ?: "") }
 
-    val initialDue = remember(editingReminder) {
+    val initialDue = remember(editingReminder, defaultHour, defaultMinute) {
         editingReminder?.dueDateMillis ?: ZonedDateTime.now().plusDays(1)
-            .withHour(9).withMinute(0).withSecond(0).withNano(0)
+            .withHour(defaultHour.coerceIn(0, 23))
+            .withMinute(defaultMinute.coerceIn(0, 59))
+            .withSecond(0).withNano(0)
             .toInstant().toEpochMilli()
     }
     var dueMillis by remember(editingReminder) { mutableLongStateOf(initialDue) }
@@ -274,7 +278,7 @@ fun QuickAddScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "What do you want to remember?",
+                    text = "What should I remember?",
                     style = MaterialTheme.typography.titleMedium
                 )
 
@@ -310,7 +314,7 @@ fun QuickAddScreen(
                             .clickable {
                                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                    putExtra(RecognizerIntent.EXTRA_PROMPT, "What do you want to remember?")
+                                    putExtra(RecognizerIntent.EXTRA_PROMPT, "What should I remember?")
                                 }
                                 runCatching { speechLauncher.launch(intent) }
                                     .onFailure { voiceStatusHint = "Voice input unavailable on this device" }
@@ -328,6 +332,48 @@ fun QuickAddScreen(
 
                 voiceStatusHint?.let { hint ->
                     Text(text = hint, fontSize = 11.sp, color = colors.steelBlue)
+                }
+
+                // Live Parsed Preview
+                AnimatedVisibility(visible = title.isNotBlank()) {
+                    val previewZdt = Instant.ofEpochMilli(dueMillis).atZone(ZoneId.systemDefault())
+                    val parsedAmt = amountText.toDoubleOrNull()
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RemPingShapes.small)
+                            .background(colors.secondarySurface.copy(alpha = 0.7f))
+                            .border(0.75.dp, colors.hairlineBorder, RemPingShapes.small)
+                            .padding(horizontal = 12.dp, vertical = 9.dp)
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = category.displayName.uppercase(),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.6.sp,
+                                color = colors.champagneGold
+                            )
+                            if (category == ReminderCategory.BILL && parsedAmt != null) {
+                                Text(
+                                    text = "$currency${String.format("%.2f", parsedAmt)}",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.textPrimary
+                                )
+                            }
+                        }
+                        Text(
+                            text = "${previewZdt.format(quickDateFmt)} • ${previewZdt.format(quickTimeFmt)} • ${recurrence.badgeLabel(customIntervalText.toIntOrNull() ?: 1)} • ${RecurrenceEngine.formatLeadTime(leadMinutes)}",
+                            fontSize = 11.sp,
+                            color = colors.textSecondary
+                        )
+                    }
                 }
             }
         }
