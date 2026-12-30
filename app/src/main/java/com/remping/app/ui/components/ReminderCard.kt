@@ -257,15 +257,29 @@ fun ReminderCard(
                 )
             }
 
-            if (!reminder.isCompleted) {
-                Spacer(Modifier.width(10.dp))
-                ActionPill(
-                    label = reminder.category.actionVerb,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onCompleteClick()
-                    }
-                )
+            Spacer(Modifier.width(10.dp))
+
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                if (reminder.amount != null) {
+                    Text(
+                        text = "${reminder.currencySymbol}${String.format("%.0f", reminder.amount)}",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary
+                    )
+                }
+                if (!reminder.isCompleted) {
+                    ActionPill(
+                        label = reminder.category.actionVerb,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onCompleteClick()
+                        }
+                    )
+                }
             }
         }
     }

@@ -175,10 +175,16 @@ fun RemPingTheme(
     }
 
     val typography = Typography(
-        headlineLarge = TextStyle(
-            fontSize = 24.sp,
+        displayLarge = TextStyle(
+            fontSize = 32.sp,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = (-0.4).sp,
+            letterSpacing = (-0.8).sp,
+            color = animatedPalette.textPrimary
+        ),
+        headlineLarge = TextStyle(
+            fontSize = 26.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-0.5).sp,
             color = animatedPalette.textPrimary
         ),
         headlineSmall = TextStyle(

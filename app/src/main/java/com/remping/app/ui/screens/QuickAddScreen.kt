@@ -181,6 +181,7 @@ fun QuickAddScreen(
     var manualCategory by remember(editingReminder, initialCategory) { mutableStateOf(initialCategory != null) }
     var manualRecurrence by remember(editingReminder) { mutableStateOf(false) }
     var manualDate by remember(editingReminder) { mutableStateOf(false) }
+    var manualLeadMinutes by remember(editingReminder) { mutableStateOf(false) }
     var hasAutoDetected by remember { mutableStateOf(false) }
     var voiceStatusHint by remember { mutableStateOf<String?>(null) }
 
@@ -300,18 +301,20 @@ fun QuickAddScreen(
                                 val anyMatch = parsed.suggestedCategory != null ||
                                     parsed.suggestedAmount != null ||
                                     parsed.suggestedRecurrence != null ||
-                                    parsed.suggestedDueMillis != null
+                                    parsed.suggestedDueMillis != null ||
+                                    parsed.suggestedLeadMinutes != null
                                 hasAutoDetected = anyMatch
                                 if (!manualCategory) parsed.suggestedCategory?.let { category = it }
                                 parsed.suggestedAmount?.let { amountText = it.toString() }
                                 parsed.suggestedCurrency?.let { currency = it }
                                 if (!manualRecurrence) parsed.suggestedRecurrence?.let { recurrence = it }
                                 if (!manualDate) parsed.suggestedDueMillis?.let { dueMillis = it }
+                                if (!manualLeadMinutes) parsed.suggestedLeadMinutes?.let { leadMinutes = it }
                             } else {
                                 hasAutoDetected = false
                             }
                         },
-                        placeholder = "e.g., Electricity bill ₹4,320 on the 15th every month",
+                        placeholder = "e.g., Electricity bill ₹4,320 on the 15th every month, remind me one day before",
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.weight(1f)
                     )
@@ -390,61 +393,99 @@ fun QuickAddScreen(
             }
         }
 
-        // Compact Category Selector
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // 2-Column Large Touch-Friendly Category Selection Grid
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Category", style = MaterialTheme.typography.labelMedium)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ReminderCategory.entries.forEach { cat ->
-                    val selected = category == cat
-                    RemPingFilterChip(
-                        selected = selected,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            manualCategory = true
-                            category = cat
-                            if (!isEditing) {
-                                recurrence = when (cat) {
-                                    ReminderCategory.BILL -> RecurrenceType.MONTHLY
-                                    ReminderCategory.BIRTHDAY, ReminderCategory.ANNIVERSARY -> RecurrenceType.YEARLY
-                                    else -> RecurrenceType.NONE
-                                }
-                                leadMinutes = when (cat) {
-                                    ReminderCategory.BILL, ReminderCategory.BIRTHDAY, ReminderCategory.ANNIVERSARY -> 1440
-                                    ReminderCategory.FUTURE_ACTIVITY -> 4320
-                                    else -> 0
+            val rows = ReminderCategory.entries.chunked(2)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                rows.forEach { pair ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        pair.forEach { cat ->
+                            val selected = category == cat
+                            RemPingCardSurface(
+                                shape = RemPingShapes.medium,
+                                contentPadding = PaddingValues(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .then(
+                                        if (selected) {
+                                            Modifier.border(
+                                                1.dp,
+                                                colors.champagneGold.copy(alpha = 0.7f),
+                                                RemPingShapes.medium
+                                            )
+                                        } else Modifier
+                                    )
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        manualCategory = true
+                                        category = cat
+                                        if (!isEditing) {
+                                            if (!manualRecurrence) {
+                                                recurrence = when (cat) {
+                                                    ReminderCategory.BILL -> RecurrenceType.MONTHLY
+                                                    ReminderCategory.BIRTHDAY, ReminderCategory.ANNIVERSARY -> RecurrenceType.YEARLY
+                                                    else -> RecurrenceType.NONE
+                                                }
+                                            }
+                                            if (!manualLeadMinutes) {
+                                                leadMinutes = when (cat) {
+                                                    ReminderCategory.BILL, ReminderCategory.BIRTHDAY, ReminderCategory.ANNIVERSARY -> 1440
+                                                    ReminderCategory.FUTURE_ACTIVITY -> 4320
+                                                    else -> 0
+                                                }
+                                            }
+                                        }
+                                    }
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(
+                                                if (selected) colors.champagneGold.copy(alpha = 0.16f)
+                                                else colors.secondarySurface
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = cat.minimalIcon(),
+                                            contentDescription = null,
+                                            tint = if (selected) colors.champagneGold else colors.textSecondary,
+                                            modifier = Modifier.size(17.dp)
+                                        )
+                                    }
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = cat.displayName,
+                                            fontSize = 13.sp,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                            color = if (selected) colors.champagneGold else colors.textPrimary,
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            text = cat.subtitle,
+                                            fontSize = 10.sp,
+                                            color = colors.textMuted,
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                             }
-                        }
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = cat.minimalIcon(),
-                                contentDescription = null,
-                                tint = if (selected) colors.champagneGold else colors.textSecondary,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = cat.shortLabel,
-                                fontSize = 13.sp,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = colors.textPrimary
-                            )
                         }
                     }
                 }
             }
-            Text(category.helperHint, fontSize = 12.sp, color = colors.textMuted)
         }
 
-        // Bill Fields
+        // Amount Fields (for Bills & optional for Others)
         AnimatedVisibility(
-            visible = category == ReminderCategory.BILL,
+            visible = category == ReminderCategory.BILL || category == ReminderCategory.FUTURE_ACTIVITY,
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically()
         ) {
@@ -461,7 +502,7 @@ fun QuickAddScreen(
                                 amountText = input
                             }
                         },
-                        label = "Amount",
+                        label = if (category == ReminderCategory.BILL) "Amount" else "Amount (optional)",
                         placeholder = "0.00",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f)
@@ -478,31 +519,33 @@ fun QuickAddScreen(
                     }
                 }
 
-                RemPingCardSurface(
-                    shape = RemPingShapes.medium,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth()
+                if (category == ReminderCategory.BILL) {
+                    RemPingCardSurface(
+                        shape = RemPingShapes.medium,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Auto-Pay Reminder", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "Bills always require your confirmation before marking paid",
-                                fontSize = 11.sp,
-                                color = colors.textMuted
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Auto-Pay Reminder", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "Bills always require your confirmation before marking paid",
+                                    fontSize = 11.sp,
+                                    color = colors.textMuted
+                                )
+                            }
+                            Switch(
+                                checked = isAutoPay,
+                                onCheckedChange = { isAutoPay = it },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = colors.onAccent,
+                                    checkedTrackColor = colors.champagneGold
+                                )
                             )
                         }
-                        Switch(
-                            checked = isAutoPay,
-                            onCheckedChange = { isAutoPay = it },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = colors.onAccent,
-                                checkedTrackColor = colors.champagneGold
-                            )
-                        )
                     }
                 }
             }

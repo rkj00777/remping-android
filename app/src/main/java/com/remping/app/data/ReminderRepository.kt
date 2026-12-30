@@ -32,7 +32,7 @@ class ReminderRepository(
         val sanitized = reminder.copy(
             title = cleanTitle,
             customInterval = reminder.customInterval.coerceAtLeast(1),
-            amount = if (reminder.category == ReminderCategory.BILL) reminder.amount else null,
+            amount = if (reminder.category == ReminderCategory.BILL || reminder.category == ReminderCategory.FUTURE_ACTIVITY) reminder.amount else null,
             isAutoPay = if (reminder.category == ReminderCategory.BILL) reminder.isAutoPay else false
         )
         val id = if (sanitized.id == 0L) {

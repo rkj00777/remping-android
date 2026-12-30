@@ -13,9 +13,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +30,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PersonOutline
@@ -46,7 +51,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,21 +67,25 @@ import com.remping.app.data.ReminderCategory
 import com.remping.app.data.ReminderEntity
 import com.remping.app.ui.RemPingUiState
 import com.remping.app.ui.components.PersonCard
-import com.remping.app.ui.components.RemPingFilterChip
+import com.remping.app.ui.components.RemPingCardSurface
 import com.remping.app.ui.components.RemPingGlassSurface
 import com.remping.app.ui.components.RemPingLogoMark
 import com.remping.app.ui.components.RemPingPrimaryButton
+import com.remping.app.ui.components.RemPingSecondaryButton
 import com.remping.app.ui.components.SwipeableReminderCard
 import com.remping.app.ui.components.minimalIcon
 import com.remping.app.ui.theme.RemPingMotion
 import com.remping.app.ui.theme.RemPingShapes
 import com.remping.app.ui.theme.RemPingSpacing
 import com.remping.app.ui.theme.RemPingThemeTokens
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val headerDateFmt = DateTimeFormatter.ofPattern("EEEE, MMM d")
+private val heroDateFmt = DateTimeFormatter.ofPattern("EEE, MMM d • h:mm a")
 
 @Composable
 fun HomeDashboardScreen(
@@ -88,6 +99,7 @@ fun HomeDashboardScreen(
 ) {
     val colors = RemPingThemeTokens.colors
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val listState = rememberLazyListState()
 
@@ -95,7 +107,7 @@ fun HomeDashboardScreen(
         derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 36 }
     }
     val subtitleAlpha by animateFloatAsState(
-        targetValue = if (isScrolled) 0.55f else 1f,
+        targetValue = if (isScrolled) 0.5f else 1f,
         animationSpec = RemPingMotion.standardTween(),
         label = "header_alpha"
     )
@@ -126,11 +138,11 @@ fun HomeDashboardScreen(
 
     LazyColumn(
         state = listState,
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 116.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 118.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = modifier.fillMaxSize()
     ) {
-        // Scroll-reactive Brand + Greeting + Notification Status + Profile
+        // 1. Compact Scroll-Reactive Header
         item {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -215,9 +227,9 @@ fun HomeDashboardScreen(
         }
 
         if (!hasAnyReminders) {
-            // Clean-Slate Welcome Hero (no fake totals or sample data)
+            // Clean-Slate Welcome Hero (genuinely empty user data)
             item {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 RemPingGlassSurface(
                     shape = RemPingShapes.large,
                     contentPadding = PaddingValues(22.dp),
@@ -225,11 +237,18 @@ fun HomeDashboardScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text(
+                            text = "LIFE BRIEFING",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp,
+                            color = colors.champagneGold
+                        )
+                        Text(
                             text = "Your life, quietly organized.",
                             style = MaterialTheme.typography.headlineLarge
                         )
                         Text(
-                            text = "Add your first recurring bill, birthday, anniversary, or future plan. RemPing keeps everything on this device and pings you right on time.",
+                            text = "Add your first recurring bill, birthday, anniversary, or custom event. RemPing keeps everything privately on this device and pings you right on time.",
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Spacer(Modifier.height(2.dp))
@@ -242,55 +261,47 @@ fun HomeDashboardScreen(
             }
 
             item {
-                Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Or start with a category",
+                    text = "Quick start by category",
                     style = MaterialTheme.typography.labelMedium,
-                    color = colors.textSecondary
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(top = 4.dp)
                 )
             }
 
             item {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    listOf(
-                        ReminderCategory.BILL,
-                        ReminderCategory.BIRTHDAY,
-                        ReminderCategory.TASK,
-                        ReminderCategory.FUTURE_ACTIVITY
-                    ).forEach { cat ->
-                        RemPingFilterChip(
-                            selected = false,
-                            onClick = { onQuickAddWithCategory(cat) },
-                            useGoldHighlight = false,
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        CategoryStarterCard(
+                            category = ReminderCategory.BILL,
+                            onClick = { onQuickAddWithCategory(ReminderCategory.BILL) },
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    imageVector = cat.minimalIcon(),
-                                    contentDescription = null,
-                                    tint = colors.champagneGold,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    text = cat.shortLabel,
-                                    fontSize = 11.sp,
-                                    color = colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
+                        )
+                        CategoryStarterCard(
+                            category = ReminderCategory.BIRTHDAY,
+                            onClick = { onQuickAddWithCategory(ReminderCategory.BIRTHDAY) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        CategoryStarterCard(
+                            category = ReminderCategory.TASK,
+                            onClick = { onQuickAddWithCategory(ReminderCategory.TASK) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        CategoryStarterCard(
+                            category = ReminderCategory.FUTURE_ACTIVITY,
+                            onClick = { onQuickAddWithCategory(ReminderCategory.FUTURE_ACTIVITY) },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
         } else {
-            // Contextual Hero Briefing Card
+            // 2. Large Hero Card highlighting the Next Important Life Event
             item {
-                val nextUrgent = state.overdueReminders.firstOrNull()
+                val heroReminder = state.overdueReminders.firstOrNull()
+                    ?: state.importantReminders.firstOrNull()
                     ?: state.todayReminders.firstOrNull()
                     ?: state.upcomingReminders.firstOrNull()
 
@@ -313,7 +324,7 @@ fun HomeDashboardScreen(
 
                 RemPingGlassSurface(
                     shape = RemPingShapes.large,
-                    contentPadding = PaddingValues(18.dp),
+                    contentPadding = PaddingValues(20.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .graphicsLayer {
@@ -322,78 +333,244 @@ fun HomeDashboardScreen(
                             alpha = heroAlpha
                         }
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        if (nextUrgent != null) {
+                    if (heroReminder != null) {
+                        val isOverdue = RecurrenceEngine.isOverdue(heroReminder)
+                        val dueFormatted = remember(heroReminder.dueDateMillis) {
+                            Instant.ofEpochMilli(heroReminder.dueDateMillis)
+                                .atZone(ZoneId.systemDefault())
+                                .format(heroDateFmt)
+                        }
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onReminderClick(heroReminder.id) }
+                        ) {
                             Row(
-                                verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onReminderClick(nextUrgent.id) }
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = if (state.overdueReminders.isNotEmpty()) "NEEDS ATTENTION" else "NEXT ON YOUR HORIZON",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        letterSpacing = 0.8.sp,
-                                        color = if (state.overdueReminders.isNotEmpty()) colors.mutedRed else colors.champagneGold
-                                    )
-                                    Spacer(Modifier.height(3.dp))
-                                    Text(
-                                        text = nextUrgent.title,
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Spacer(Modifier.width(10.dp))
                                 Text(
-                                    text = RecurrenceEngine.formatCountdown(nextUrgent.dueDateMillis),
+                                    text = if (isOverdue) "OVERDUE • ${heroReminder.category.shortLabel.uppercase()}"
+                                    else "NEXT PRIORITY • ${heroReminder.category.shortLabel.uppercase()}",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = 0.9.sp,
+                                    color = if (isOverdue) colors.mutedRed else colors.champagneGold
+                                )
+                                Text(
+                                    text = RecurrenceEngine.formatCountdown(heroReminder.dueDateMillis),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (state.overdueReminders.isNotEmpty()) colors.mutedRed else colors.champagneGold
+                                    color = if (isOverdue) colors.mutedRed else colors.champagneGold
                                 )
                             }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(0.75.dp)
-                                    .background(colors.hairlineBorder)
-                            )
-                        }
 
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            OverviewMetric(
-                                label = "Today",
-                                count = state.todayReminders.size,
-                                highlight = state.todayReminders.isNotEmpty(),
-                                modifier = Modifier.weight(1f)
+                            Text(
+                                text = heroReminder.title,
+                                style = MaterialTheme.typography.headlineLarge,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
-                            VerticalHairline()
-                            OverviewMetric(
-                                label = "This Week",
-                                count = state.dueThisWeekCount,
-                                highlight = false,
-                                modifier = Modifier.weight(1f)
+
+                            Row(
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column {
+                                    Text(
+                                        text = dueFormatted,
+                                        fontSize = 12.sp,
+                                        color = colors.textSecondary
+                                    )
+                                    if (heroReminder.amount != null) {
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            text = "${heroReminder.currencySymbol}${String.format("%.2f", heroReminder.amount)}",
+                                            fontSize = 20.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = colors.textPrimary
+                                        )
+                                    }
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(colors.champagneGold.copy(alpha = 0.16f))
+                                        .border(0.75.dp, colors.champagneGold.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            onCompleteClick(heroReminder)
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Check,
+                                            contentDescription = null,
+                                            tint = colors.champagneGold,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(Modifier.width(5.dp))
+                                        Text(
+                                            text = heroReminder.category.actionVerb,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = colors.textPrimary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "ALL CAUGHT UP",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.9.sp,
+                                color = colors.sageGreen
                             )
-                            VerticalHairline()
-                            OverviewMetric(
-                                label = "This Month",
-                                count = state.dueThisMonthCount,
-                                highlight = false,
-                                modifier = Modifier.weight(1f)
-                            )
+                            Text("No active reminders pending", style = MaterialTheme.typography.headlineSmall)
+                            Text("Tap + below whenever something new comes up.", style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
             }
 
-            // Overdue Section (only when relevant)
+            // 3. Bento Visual Overview Grid (Payments + Today + This Week)
+            item {
+                val upcomingBills = remember(state.allReminders) {
+                    state.allReminders.filter { !it.isCompleted && it.category == ReminderCategory.BILL }
+                }
+                val nextBill = upcomingBills.firstOrNull()
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                ) {
+                    // Left Bento Tile: Payments & Bills
+                    RemPingCardSurface(
+                        shape = RemPingShapes.large,
+                        contentPadding = PaddingValues(16.dp),
+                        modifier = Modifier
+                            .weight(1.15f)
+                            .fillMaxHeight()
+                            .clickable {
+                                if (nextBill != null) onReminderClick(nextBill.id)
+                                else onQuickAddWithCategory(ReminderCategory.BILL)
+                            }
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Payments", fontSize = 12.sp, color = colors.textSecondary)
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
+                                    contentDescription = null,
+                                    tint = colors.champagneGold,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Column {
+                                AnimatedContent(
+                                    targetState = upcomingBills.size,
+                                    transitionSpec = { fadeIn(RemPingMotion.standardTween()) togetherWith fadeOut(RemPingMotion.standardTween()) },
+                                    label = "bills_count"
+                                ) { count ->
+                                    Text(
+                                        text = count.toString(),
+                                        style = MaterialTheme.typography.displayLarge
+                                    )
+                                }
+                                Text(
+                                    text = if (nextBill != null) {
+                                        "Next: ${nextBill.title}"
+                                    } else {
+                                        "No bills pending"
+                                    },
+                                    fontSize = 11.sp,
+                                    color = if (nextBill != null) colors.champagneGold else colors.textMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+
+                    // Right Bento Column: Due Today & This Week
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(0.85f)
+                    ) {
+                        RemPingCardSurface(
+                            shape = RemPingShapes.medium,
+                            contentPadding = PaddingValues(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Today", fontSize = 12.sp, color = colors.textSecondary)
+                                AnimatedContent(
+                                    targetState = state.todayReminders.size,
+                                    transitionSpec = { fadeIn(RemPingMotion.standardTween()) togetherWith fadeOut(RemPingMotion.standardTween()) },
+                                    label = "today_count"
+                                ) { count ->
+                                    Text(
+                                        text = count.toString(),
+                                        fontSize = 22.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (count > 0) colors.champagneGold else colors.textPrimary
+                                    )
+                                }
+                            }
+                        }
+
+                        RemPingCardSurface(
+                            shape = RemPingShapes.medium,
+                            contentPadding = PaddingValues(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("This Week", fontSize = 12.sp, color = colors.textSecondary)
+                                AnimatedContent(
+                                    targetState = state.dueThisWeekCount,
+                                    transitionSpec = { fadeIn(RemPingMotion.standardTween()) togetherWith fadeOut(RemPingMotion.standardTween()) },
+                                    label = "week_count"
+                                ) { count ->
+                                    Text(
+                                        text = count.toString(),
+                                        fontSize = 22.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.textPrimary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 4. Overdue Section (only when relevant)
             if (state.overdueReminders.isNotEmpty()) {
                 item {
                     DashboardSectionTitle(
@@ -412,28 +589,7 @@ fun HomeDashboardScreen(
                 }
             }
 
-            // Upcoming Payments & Important
-            val billsAndImportant = (state.upcomingReminders.filter { it.category == ReminderCategory.BILL || it.isImportant })
-                .distinctBy { it.id }
-                .take(3)
-            if (billsAndImportant.isNotEmpty()) {
-                item {
-                    DashboardSectionTitle(
-                        title = "Payments & Important",
-                        count = billsAndImportant.size
-                    )
-                }
-                items(billsAndImportant, key = { "imp_${it.id}" }) { reminder ->
-                    SwipeableReminderCard(
-                        reminder = reminder,
-                        onCardClick = { onReminderClick(reminder.id) },
-                        onCompleteClick = { onCompleteClick(reminder) },
-                        onSnoozeClick = { onSnoozeClick(reminder.id) }
-                    )
-                }
-            }
-
-            // Today's Agenda
+            // 5. Today's Agenda
             if (state.todayReminders.isNotEmpty()) {
                 item {
                     DashboardSectionTitle(
@@ -451,11 +607,33 @@ fun HomeDashboardScreen(
                 }
             }
 
-            // Upcoming Birthdays & Anniversaries
+            // 6. Upcoming Payments & Important
+            val upcomingList = state.upcomingReminders
+                .filter { it.category == ReminderCategory.BILL || it.isImportant }
+                .distinctBy { it.id }
+                .take(4)
+            if (upcomingList.isNotEmpty()) {
+                item {
+                    DashboardSectionTitle(
+                        title = "Upcoming & Important",
+                        count = upcomingList.size
+                    )
+                }
+                items(upcomingList, key = { "up_${it.id}" }) { reminder ->
+                    SwipeableReminderCard(
+                        reminder = reminder,
+                        onCardClick = { onReminderClick(reminder.id) },
+                        onCompleteClick = { onCompleteClick(reminder) },
+                        onSnoozeClick = { onSnoozeClick(reminder.id) }
+                    )
+                }
+            }
+
+            // 7. Celebration Spotlight
             if (state.peopleReminders.isNotEmpty()) {
                 item {
                     DashboardSectionTitle(
-                        title = "Upcoming Celebrations",
+                        title = "Celebration Spotlight",
                         count = state.peopleReminders.size
                     )
                 }
@@ -466,52 +644,60 @@ fun HomeDashboardScreen(
                     )
                 }
             }
+
+            // 8. Clear Add Reminder CTA
+            item {
+                Spacer(Modifier.height(4.dp))
+                RemPingSecondaryButton(
+                    text = "Add Reminder",
+                    icon = Icons.Outlined.Add,
+                    tint = colors.champagneGold,
+                    onClick = { onQuickAddWithCategory(null) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun OverviewMetric(
-    label: String,
-    count: Int,
-    highlight: Boolean,
+private fun CategoryStarterCard(
+    category: ReminderCategory,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = RemPingThemeTokens.colors
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
+    RemPingCardSurface(
+        shape = RemPingShapes.medium,
+        contentPadding = PaddingValues(14.dp),
+        modifier = modifier.clickable(onClick = onClick)
     ) {
-        AnimatedContent(
-            targetState = count,
-            transitionSpec = { fadeIn(RemPingMotion.standardTween()) togetherWith fadeOut(RemPingMotion.standardTween()) },
-            label = "metric_count"
-        ) { targetCount ->
-            Text(
-                text = targetCount.toString(),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (highlight) colors.champagneGold else colors.textPrimary
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(
+                imageVector = category.minimalIcon(),
+                contentDescription = null,
+                tint = colors.champagneGold,
+                modifier = Modifier.size(20.dp)
             )
+            Column {
+                Text(
+                    text = category.displayName,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = category.subtitle,
+                    fontSize = 11.sp,
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            color = colors.textSecondary
-        )
     }
-}
-
-@Composable
-private fun VerticalHairline() {
-    val colors = RemPingThemeTokens.colors
-    Box(
-        modifier = Modifier
-            .width(0.75.dp)
-            .height(30.dp)
-            .background(colors.hairlineBorder)
-    )
 }
 
 @Composable
@@ -526,7 +712,7 @@ private fun DashboardSectionTitle(
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = RemPingSpacing.sm)
+            .padding(top = RemPingSpacing.xs)
     ) {
         Text(
             text = title,

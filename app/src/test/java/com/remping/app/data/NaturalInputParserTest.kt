@@ -43,4 +43,15 @@ class NaturalInputParserTest {
         assertEquals(ReminderCategory.BIRTHDAY, parsed.suggestedCategory)
         assertEquals(RecurrenceType.YEARLY, parsed.suggestedRecurrence)
     }
+
+    @Test
+    fun `parses advance lead time and Others category keywords`() {
+        val now = ZonedDateTime.of(2026, 12, 10, 10, 0, 0, 0, ZoneId.systemDefault())
+        val bill = NaturalInputParser.parse("Electricity bill ₹4,320 on the 15th every month, remind me one day before.", now)
+        assertEquals(1440, bill.suggestedLeadMinutes)
+
+        val trip = NaturalInputParser.parse("Japan trip next month", now)
+        assertEquals(ReminderCategory.FUTURE_ACTIVITY, trip.suggestedCategory)
+        assertEquals("Others", trip.suggestedCategory?.displayName)
+    }
 }

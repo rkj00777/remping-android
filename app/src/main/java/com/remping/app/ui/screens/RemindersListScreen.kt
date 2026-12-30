@@ -203,8 +203,15 @@ fun RemindersListScreen(
                 if (useGrouped) {
                     val now = System.currentTimeMillis()
                     val overdue = state.filteredListReminders.filter { RecurrenceEngine.isOverdue(it, now) }
-                    val today = state.filteredListReminders.filter { !RecurrenceEngine.isOverdue(it, now) && RecurrenceEngine.daysUntil(it.dueDateMillis, now) == 0L }
-                    val upcoming = state.filteredListReminders.filter { RecurrenceEngine.daysUntil(it.dueDateMillis, now) > 0 }
+                    val today = state.filteredListReminders.filter {
+                        !RecurrenceEngine.isOverdue(it, now) && RecurrenceEngine.daysUntil(it.dueDateMillis, now) == 0L
+                    }
+                    val thisWeek = state.filteredListReminders.filter {
+                        RecurrenceEngine.daysUntil(it.dueDateMillis, now) in 1..7
+                    }
+                    val later = state.filteredListReminders.filter {
+                        RecurrenceEngine.daysUntil(it.dueDateMillis, now) > 7
+                    }
 
                     if (overdue.isNotEmpty()) {
                         item(key = "grp_overdue") {
@@ -221,7 +228,7 @@ fun RemindersListScreen(
                     }
                     if (today.isNotEmpty()) {
                         item(key = "grp_today") {
-                            Text("Due Today", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.champagneGold)
+                            Text("Today", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.champagneGold)
                         }
                         items(today, key = { it.id }) { reminder ->
                             SwipeableReminderCard(
@@ -232,11 +239,24 @@ fun RemindersListScreen(
                             )
                         }
                     }
-                    if (upcoming.isNotEmpty()) {
-                        item(key = "grp_upcoming") {
-                            Text("Upcoming", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
+                    if (thisWeek.isNotEmpty()) {
+                        item(key = "grp_week") {
+                            Text("This Week", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
                         }
-                        items(upcoming, key = { it.id }) { reminder ->
+                        items(thisWeek, key = { it.id }) { reminder ->
+                            SwipeableReminderCard(
+                                reminder = reminder,
+                                onCardClick = { onReminderClick(reminder.id) },
+                                onCompleteClick = { onCompleteClick(reminder) },
+                                onSnoozeClick = { onSnoozeClick(reminder.id) }
+                            )
+                        }
+                    }
+                    if (later.isNotEmpty()) {
+                        item(key = "grp_later") {
+                            Text("Later", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
+                        }
+                        items(later, key = { it.id }) { reminder ->
                             SwipeableReminderCard(
                                 reminder = reminder,
                                 onCardClick = { onReminderClick(reminder.id) },

@@ -214,7 +214,7 @@ fun ReminderDetailsScreen(
                     )
                 }
 
-                if (reminder.category == ReminderCategory.BILL && reminder.amount != null) {
+                if ((reminder.category == ReminderCategory.BILL || reminder.category == ReminderCategory.FUTURE_ACTIVITY) && reminder.amount != null) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
